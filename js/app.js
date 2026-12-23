@@ -196,8 +196,8 @@ function sums(b) {
   return { goods, ship, ask, pending: ask || ship === null, total: goods + (ship || 0) };
 }
 let step = 1;
-function openCart() { const d = $('#cart'); step = 1; drawCart(); if (!d.open) d.showModal(); }
-const go = n => { step = n; drawCart(); $('#cart').scrollTop = 0; $('#k-title').focus({ preventScroll: true }); };
+function openCart() { const d = $('#cart'); step = 1; stale(3e4); drawCart(); if (!d.open) d.showModal(); }
+const go = n => { step = n; stale(3e4); drawCart(); $('#cart').scrollTop = 0; $('#k-title').focus({ preventScroll: true }); };
 function drawCart() {
   const d = $('#cart'), X = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button>`;
   if (!state.cart.length) { d.innerHTML = `${X}<div class="kin"><h2 id="k-title" tabindex="-1">السلة فاضية</h2><p class="hint">اختاري توزيعة وحددي كميتها، وبتلاقيها هون.</p><button class="btn" type="button" data-go>شوفي التوزيعات</button>${state.order && state.pays ? `<button class="btn ghost" type="button" data-order>طلبي رقم ${esc(state.order.id)}: الدفع والمتابعة</button>` : ''}</div>`; if ($('[data-order]', d)) $('[data-order]', d).onclick = () => openPay(state.order.id, state.order.key); $('[data-go]', d).onclick = () => { d.close(); $('#shop').scrollIntoView(); }; return; }
@@ -214,7 +214,7 @@ function drawCart() {
   const bad = (i, t) => { err.textContent = t; const e = $(i, d); e?.focus(); e?.scrollIntoView({ block: 'center' }); };
   $$('[data-back]', d).forEach(e => e.onclick = () => go(+e.dataset.back)); if ($('[data-prev]', d)) $('[data-prev]', d).onclick = () => go(step - 1);
   [bindCart, bindBuyer, bindNames][step - 1](d, f, tot, err); if (step === last) $$('[name=pay]', f).forEach(e => e.onchange = () => { b.pay = e.value; store.set('buyer', b); });
-  tot();
+  state.tot = tot; tot();
   f.addEventListener('submit', async e => {
     e.preventDefault(); err.textContent = ''; const no = [checkCart, checkBuyer, checkNames][step - 1](d); if (no) return bad(...no);
     if (step < last) return go(step + 1); await send(d);
@@ -296,10 +296,10 @@ function eventOut() {
   const e = state.event, B = EV[e.type]?.[2], join = (v, w) => v && e.lang === 'both' && w ? `${v} (${w})` : v || '';
   return { la: EV[e.type]?.[1], lb: B, a: join(e.a, e.a2), b: B ? join(e.b, e.b2) : '', date: showDate(e.date), text: [`المناسبة: ${EV[e.type][0]}`, `اللغة: ${nameIn(LANG, e.lang)}`, `المكتوب: ${nameIn(SHOW, e.show)}`].join('، '), notes: e.notes || '' };
 }
-function waText(b, id) {
+function waText(b, id, sum = sums(b)) { // sum = اللي انكتب بالشيت، حتى يكون نفس الرقم بالمكانين
   const n = askNames() && eventOut();
   return ['مرحبا، ' + (id ? `هاد طلبي رقم ${id}` : 'بدي أطلب:'), ...state.cart.map(l => `- ${byId(l.id).no ? byId(l.id).no + ' ' : ''}${info(l).n}\u00a0×\u00a0${l.qty}`), '', '*الاستلام*', `الاسم: ${b.name}`, `الجوال: ${b.phone}`, b.method === 'pickup' ? 'استلام من خانيونس' : `العنوان: ${b.zone}، ${b.address}`, `موعد الاستلام: ${longDate(b.date)}`, b.notes ? `ملاحظات الاستلام: ${b.notes}` : null, `الدفع: ${b.pay}`,
-    ...(n ? ['', '*المناسبة*', n.text, n.a ? `${n.la}: ${n.a}` : 'الأسماء ببعتها هون', n.b ? `${n.lb}: ${n.b}` : null, n.date ? `تاريخ المناسبة: ${longDate(state.event.date)}` : null, n.notes ? `ملاحظات الطباعة: ${n.notes}` : null, state.event.files.length ? 'والصور ببعتها هون' : null] : []), '', `*المجموع: ${sums(b).total} شيكل${sums(b).pending ? ' + المتبقي' : ''}*`].filter(x => x !== null).join('\n');
+    ...(n ? ['', '*المناسبة*', n.text, n.a ? `${n.la}: ${n.a}` : 'الأسماء ببعتها هون', n.b ? `${n.lb}: ${n.b}` : null, n.date ? `تاريخ المناسبة: ${longDate(state.event.date)}` : null, n.notes ? `ملاحظات الطباعة: ${n.notes}` : null, state.event.files.length ? 'والصور ببعتها هون' : null] : []), '', `*المجموع: ${sum.total} شيكل${sum.pending ? ' + المتبقي' : ''}*`].filter(x => x !== null).join('\n');
 }
 const waLink = t => `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}`;
 const clear = () => { state.cart = []; state.uid = null; state.event = {}; sure = false; step = 1; store.set('uid', null); store.set('event', {}); saveCart(); };
@@ -308,9 +308,23 @@ async function freshCfg() {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
   try { const m = await (await fetch(`js/config.js?t=${Date.now()}`, { cache: 'no-store', signal: ac.signal })).text(), v = k => new RegExp(k + ": '([^']*)'").exec(m)?.[1]; if (v('endpoint')) cfg.endpoint = v('endpoint'); return v('build') || ''; } catch { return ''; } finally { clearTimeout(t); }
 }
+/* آخر أسعار من الشيت: أول ما يفتح الموقع، ولما ترجعي عليه، ومع كل خطوة بالطلب، وكل دقيقتين وهو مفتوح */
+let got = '', pulled = 0, pulling = null;
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+const pull = () => !cfg.endpoint ? Promise.resolve() : pulling ||= (async () => {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+  try {
+    const s = await (await fetch(cfg.endpoint, { cache: 'no-store', signal: ac.signal })).text(), j = JSON.parse(s); if (!j.ok) return;
+    const same = s === got, first = !pulled; got = s; pulled = Date.now(); if (!same) { apply(j); store.set('sheet', j); recart(); } if (!same || first) syncPhotos(j, true).catch(() => {});
+  } catch { /* نكمّل بآخر أسعار محفوظة */ } finally { clearTimeout(t); pulling = null; }
+})();
+const stale = ms => { if (Date.now() - pulled > ms) pull(); };
+const recart = () => { const d = $('#cart'); if (!d.open || !$('form.kin .tot', d)) return; if (step === 1 && !document.activeElement?.matches('#cart input')) drawCart(); else state.tot?.(); }; // السعر تغيّر والسلة مفتوحة
+setInterval(() => { if (document.visibilityState === 'visible') stale(115e3); }, 3e4);
 async function send(d) {
   const b = { ...state.buyer, phone: phoneOf(state.buyer.phone), pay: state.buyer.pay || 'بال باي' }, btn = $('button[type=submit]', d), err = $('.err', d), X = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button>`;
-  btn.disabled = true; btn.textContent = 'بنسجّل طلبك…'; await freshCfg();
+  const was = sums(b); btn.disabled = true; btn.textContent = 'بنسجّل طلبك…'; await Promise.all([freshCfg(), Date.now() - pulled > 3e4 && Promise.race([pull(), wait(6000)])]);
+  const now = sums(b); if (now.total !== was.total || now.pending !== was.pending) { state.tot?.(); btn.disabled = false; btn.textContent = SEND(); err.textContent = `الأسعار تحدّثت هلأ، والمجموع صار ${now.total} شيكل${now.pending ? ' + المتبقي' : ''} بدل ${was.total}. إذا تمام، اكبسي مرة ثانية.`; err.scrollIntoView({ block: 'center' }); return; }
   if (!cfg.endpoint) { // قبل ربط جوجل: الطلب بينبعت كامل على واتساب
     const f = askNames() && state.event.files.length;
     d.innerHTML = `${X}<div class="kin done"><h2 id="k-title" tabindex="-1">باقي تبعتي الطلب عالواتساب</h2><p>الرسالة جاهزة وفيها كل التفاصيل. الطلب ما بيوصلنا إلا لما تبعتيها.</p>${f ? '<p class="hint">والصور ابعتيها بعد الرسالة بنفس المحادثة.</p>' : ''}<a class="btn" href="${esc(waLink(waText(b)))}" target="_blank" rel="noopener">ابعتي الطلب على واتساب</a><div class="msg">${esc(waText(b)).replace(/\*([^*\n]+)\*/g, '<b>$1</b>')}</div><button class="btn ghost" type="button" data-edit>ارجعي عدّلي</button><button class="del" type="button" data-new>بعتّه، فضّي السلة</button></div>`;
@@ -323,10 +337,10 @@ async function send(d) {
   const res = await twice(job.body);
   if (!res) await later(job); // النت وقف: الطلب بيكمل عالواتساب، وبينزل بالشيت أول ما يرجع النت
   if (res?.v >= 2) { // شاشة الدفع
-    const o = state.order = { id: String(res.orderId), key: job.uid.slice(0, 8), wa: waText(b, res.orderId), wallet: b.pay, pid: uid() }; store.set('order', o);
+    const o = state.order = { id: String(res.orderId), key: job.uid.slice(0, 8), wa: waText(b, res.orderId, res), wallet: b.pay, pid: uid() }; store.set('order', o);
     say('sent'); clear(); return payView(o, { total: res.total, paid: 0, wait: 0, left: res.total, open: res.pending }, true);
   }
-  const wa = waLink(waText(b, res?.orderId));
+  const wa = waLink(waText(b, res?.orderId, res || undefined));
   d.innerHTML = `${X}<div class="kin done"><h2 id="k-title" tabindex="-1">${res ? 'وصلنا طلبك' : 'باقي تبعتي الطلب عالواتساب'}</h2>${res ? `<p class="no">طلب رقم ${esc(res.orderId)}</p><p>المجموع ${esc(res.total)} شيكل${res.pending ? '، والباقي بنأكده معك' : b.method === 'pickup' ? '' : ' مع التوصيل'}.</p>` : '<p>النت ضعيف عندك. الرسالة جاهزة وفيها كل التفاصيل، ابعتيها وبنكمل معك.</p>'}<p class="hint" data-go>بنحوّلك على واتساب…</p><a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">افتحي واتساب وابعتي الرسالة</a><div class="pay"><p>بعد التأكيد، العربون على ${esc(b.pay)}</p><p><bdi dir="ltr">${esc(cfg.payNumber)}</bdi></p><p>باسم ${esc(cfg.payName)}</p></div></div>`;
   d.scrollTop = 0; say('sent'); clear();
   leave(d, wa);
@@ -408,7 +422,7 @@ addEventListener('online', flush);
 /* رجعت على الموقع بعد واتساب، أو الصفحة مفتوحة من زمان: منبعت أي طلب معلّق، ومنجيب آخر نسخة */
 let checked = OPENED;
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible') return; flush();
+  if (document.visibilityState !== 'visible') return; flush(); stale(8e3);
   if (Date.now() - checked < 3e5 || !cfg.build) return; checked = Date.now();
   const b = await freshCfg(); if (b && b !== cfg.build && !$('dialog[open]')) location.reload();
 });
@@ -476,7 +490,7 @@ async function syncPhotos(o, net) {
 }
 (async () => {
   draw();
-  const last = cfg.endpoint && await store.get('sheet'); if (last) { apply(last); await syncPhotos(last, false); } // آخر نسخة محفوظة على الجهاز، بتطلع فورًا
+  const last = cfg.endpoint && await store.get('sheet'); if (last) { got = JSON.stringify(last); apply(last); await syncPhotos(last, false); } // آخر نسخة محفوظة على الجهاز، بتطلع فورًا
   const [cart, buyer, event, u, fav, tint, order] = await Promise.all(['basket', 'buyer', 'event', 'uid', 'fav', 'tint', 'order'].map(k => store.get(k)));
   if (Array.isArray(cart) && !state.cart.length) state.cart = cart.filter(l => byId(l.id));
   if (buyer) state.buyer = { ...buyer, notes: '', date: buyer.date >= dayPlus(3) ? buyer.date : '' }; if (event) state.event = event; if (u) state.uid = u; if (order && !state.order) state.order = order;
@@ -484,7 +498,7 @@ async function syncPhotos(o, net) {
   if (Array.isArray(fav) && fav.length && !state.fav.length) { state.fav = fav.filter(byId); chips(); grid(); }
   badge();
   flush(); payLink();
-  if (cfg.endpoint) try { const r = await fetch(cfg.endpoint), j = await r.json(); if (j.ok) { apply(j); store.set('sheet', j); await syncPhotos(j, true); } } catch { /* نكمّل بالأسعار المحفوظة بالموقع */ }
+  pull();
 })();
 addEventListener('claude:export', e => e.detail?.setRows?.('#grid', cat.products.map(p => ({ التوزيعة: p.n, النوع: KIND[p.k], السعر: p.p || 'حسب الطلب', الوصف: p.d }))));
 }

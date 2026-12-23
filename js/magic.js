@@ -48,10 +48,10 @@ function untie() {
   spring(1, () => {
     gift.classList.add('untied');
     setTimeout(() => { gift.classList.add('open'); burst(innerWidth < 720 ? 46 : 90, innerWidth / 2, innerHeight * .45, innerWidth < 720 ? .9 : 1.500); buzz([15, 40, 15]); }, 520);
-    setTimeout(shut, 2050);
+    setTimeout(() => shut(true), 2050);
   });
 }
-function shut() { opened = true; clearTimeout(hintT); gift.hidden = true; root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(), 500); }
+function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(done === true), 500); }
 function wrap() { gift.classList.remove('untied', 'open'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = 0; drawBow(0); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
 gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('button')) return; gy = e.clientY; gift.setPointerCapture(e.pointerId); });
 gift.addEventListener('pointermove', e => { if (gy === null) return; pull = clamp((e.clientY - gy) / 190, 0, 1); drawBow(pull); if (pull > .72) untie(); });

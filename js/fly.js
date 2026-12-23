@@ -1,77 +1,98 @@
-// الفراشات: جناح مرن مرسوم شرايح، والراس دايمًا باتجاه الطيران، والبريق بيطلع من الذيل. بتتفاعل مع الماوس.
+// فيونكات وفراشات صغيرة بزهري الشعار. بتهرب من الماوس بنعومة، وبكبسة على مكان فاضي بترسم أشكال: قلب، شعار المتجر، فيونكة، فراشة، وردة، هلال
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2, UP = -Math.PI / 2;
 const turn = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }; // أقصر لفة من a لـ b
+const ease = (k, dt) => 1 - Math.pow(1 - k, dt), io = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, gift = $('#gift'), SM = innerWidth < 720;
-/*KINDS*/const KINDS = [{ n: "rose", px: 102, span: 310.0, fr: 146.3, hr: 8.1, bx: 8.7, br: 36.6, hd: 34.7, c: "#e45191", f: [0, 0, 155, 154], h: [0, 156, 128, 239], b: [0, 428, 17, 110] }, { n: "lilac", px: 96, span: 307.5, fr: 156.2, hr: 7.4, bx: 8.7, br: 34.1, hd: 32.2, c: "#9671cd", f: [157, 0, 154, 164], h: [157, 166, 128, 244], b: [19, 428, 17, 109] }, { n: "peach", px: 84, span: 316.2, fr: 120.9, hr: 8.1, bx: 8.7, br: 44.0, hd: 42.2, c: "#ee7446", f: [313, 0, 158, 134], h: [313, 136, 143, 161], b: [38, 428, 17, 111] }, { n: "aqua", px: 90, span: 319.9, fr: 134.5, hr: 8.1, bx: 8.7, br: 36.6, hd: 34.7, c: "#3fa99d", f: [473, 0, 160, 141], h: [473, 143, 135, 209], b: [57, 428, 17, 111] }, { n: "wine", px: 106, span: 315.0, fr: 180.4, hr: 9.3, bx: 8.7, br: 40.3, hd: 38.4, c: "#c81f66", f: [635, 0, 157, 188], h: [635, 190, 140, 236], b: [76, 428, 17, 111] }, { n: "pearl", px: 90, span: 317.4, fr: 121.5, hr: 8.7, bx: 8.7, br: 40.3, hd: 38.4, c: "#d9915f", f: [794, 0, 159, 131], h: [794, 133, 144, 170], b: [95, 428, 17, 111] }];/*END*/
+const PINK = '#fb2798', PALE = '#ffd3e9', SOFT = '#ff8fc8'; // ألوان الشعار: الخط والحلقة الفاتحة
+const air = document.createElement('canvas'), ac = air.getContext('2d'); air.id = 'air'; air.setAttribute('aria-hidden', 'true');
 const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true');
-const air = document.createElement('canvas'), ac = air.getContext('2d'); air.id = 'air';
-let swarm = [], raf = 0, last = 0, lag = 0, T = 0, sheet = null, heart = null;
+let swarm = [], raf = 0, last = 0, lag = 0, T = 0, show = null, turnNo = 0;
 
-/* ---------- الصور: لكل قطعة نسخة عادية وغامقة وفاتحة وظل ---------- */
-const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
-function part([x, y, w, h], k) { // k = تصغير حسب حجم العرض
-  const W = Math.ceil(w * k), H = Math.ceil(h * k), base = cv(W, H), g = base.getContext('2d'); let src = sheet; g.imageSmoothingQuality = 'high';
-  if (k < .7) { const m = Math.max(k * 1.4, .5), t = cv(w * m, h * m), q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(sheet, x, y, w, h, 0, 0, t.width, t.height); src = t; x = y = 0; w = t.width; h = t.height; } // على مرحلتين حتى تضل الحواف ناعمة
-  g.drawImage(src, x, y, w, h, 0, 0, W, H);
-  const over = (c, blur) => { const q = cv(W, H), z = q.getContext('2d'); if (blur) z.filter = `blur(${blur}px)`; z.drawImage(base, 0, 0); z.filter = 'none'; z.globalCompositeOperation = 'source-in'; z.fillStyle = c; z.fillRect(0, 0, W, H); return q; };
-  const deep = cv(W, H), z = deep.getContext('2d'); z.drawImage(base, 0, 0); z.globalCompositeOperation = 'multiply'; z.fillStyle = '#8a4a78'; z.fillRect(0, 0, W, H); z.globalCompositeOperation = 'destination-in'; z.drawImage(base, 0, 0);
-  return { w: W, h: H, img: base, dark: deep, lite: over('#fff6e6'), sh: over('#5a1038', Math.max(1, W * .05)) };
+/* ---------- الرسم: خطوط بسيطة، ومربع كل وحدة عرضه 100 ---------- */
+const FORE = new Path2D('M2-6C10-30 34-47 47-39 55-33 49-12 34-4 22 2 8 3 2 1Z'), HIND = new Path2D('M2 0C14-1 33 3 36 15 38 27 27 37 18 34 9 31 3 16 2 6Z');
+const LOOP = new Path2D('M1 0C10-10 29-23 42-19 51-16 50 4 42 9 30 15 11 7 1 0Z');
+function wings(g, b) { // فراشة من فوق، راسها لفوق
+  g.lineWidth = 12; g.strokeStyle = g.fillStyle = '#fff'; for (const e of [-1, 1]) for (const [P, l] of [[HIND, .4], [FORE, 0]]) { g.save(); g.scale(e * Math.max(.16, Math.cos(b.mid + b.amp * Math.sin(b.ph - l))), 1); g.stroke(P); g.restore(); } g.beginPath(); g.moveTo(0, -15); g.lineTo(0, 17); g.lineWidth = 14; g.stroke();
+  g.lineWidth = 5; g.strokeStyle = PINK; g.fillStyle = PALE;
+  for (const e of [-1, 1]) for (const [P, l] of [[HIND, .4], [FORE, 0]]) { const c = Math.max(.16, Math.cos(b.mid + b.amp * Math.sin(b.ph - l))); g.save(); g.scale(e * c, 1); g.fill(P); g.stroke(P); if (!l) { g.globalAlpha = .55; g.fillStyle = SOFT; g.beginPath(); g.ellipse(31, -25, 6.5, 9, .75, 0, TAU); g.fill(); g.globalAlpha = 1; g.fillStyle = PALE; } g.restore(); }
+  const w = Math.sin(T * 2 + b.seed) * 2; g.lineWidth = 3.4; g.beginPath(); for (const e of [-1, 1]) { g.moveTo(e, -17); g.quadraticCurveTo(e * 4, -30, e * 12 + w, -35); } g.stroke(); g.lineWidth = 8; g.beginPath(); g.moveTo(0, -15); g.lineTo(0, 17); g.stroke();
 }
-function hatch(K, i) {
-  const px = K.px * (SM ? .74 : 1), q = clamp(devicePixelRatio || 1, 1.6, 2.2), k = px * q / K.span, S = Math.ceil(px * 1.5 + 70), el = cv(S * q, S * q); el.className = 'bf'; el.style.width = el.style.height = S + 'px'; sky.append(el);
-  return { K, i, px, q, S, el, g: el.getContext('2d'), f: part(K.f, k), h: part(K.h, k), b: part(K.b, k), k, x: -300, y: -300, a: UP, v: 0, w: 0, roll: 0, z: 0, ph: rnd(0, TAU), rate: .3, mid: .4, amp: .3, mode: 'out', tx: 0, ty: 0, ta: UP, on: null, hurry: 0, gx: 0, gy: 0, seed: rnd(0, 99), dust: 0, nap: 0, sc: 1, pal: [K.c, '#c68b32', '#e0a63a'] };
+function bow(g, b) { // نفس فيونكة الشعار: عروتين بيرفرفوا وذيلين بيتموّجوا
+  const f = Math.sin(b.ph) * (.1 + b.z * .28), q = 1 - Math.abs(Math.sin(b.ph * .5)) * .1 * b.z, tails = () => { for (const e of [-1, 1]) { const s = Math.sin(T * 5 + b.seed + e) * (2 + b.z * 4), k = b.lean * 18; g.beginPath(); g.moveTo(0, 2); g.bezierCurveTo(e * 3, 14, e * 10 - k * .5, 24, e * 17 - k, 31 + s); g.bezierCurveTo(e * 21 - k, 35 + s, e * 26 - k, 33 - s, e * 32 - k * 1.3, 36 - s); g.stroke(); } }, loops = go => { for (const e of [-1, 1]) { g.save(); g.scale(e * q, 1); g.rotate(-f); if (go) g.fill(LOOP); g.stroke(LOOP); g.restore(); } };
+  g.strokeStyle = '#fff'; g.lineWidth = 13; tails(); loops(); g.strokeStyle = PINK; g.fillStyle = PALE; g.lineWidth = 6; tails(); g.lineWidth = 5.4; loops(1);
+  g.fillStyle = PINK; g.beginPath(); g.ellipse(0, 1, 6.5, 7.5, 0, 0, TAU); g.fill();
 }
-
-/* ---------- الرسم ---------- */
-/* الجناح شرايح من الجذر للطرف: الطرف بيتأخر عن الجذر فبينثني، وكل شريحة إلها ميلانها وضوّها */
-function wing(b, P, side, hy, lagK, lx, N) {
-  const g = b.g, L = P.w, d = L / N, flat = .72; let x = 0, z = 0; const S = [];
-  for (let i = 0; i < N; i++) { const u = (i + .5) / N, a = clamp(b.mid + b.amp * Math.sin(b.ph - lagK - u * 1.05) - side * b.roll * .9, -1.15, 1.42), c = Math.max(.045, Math.cos(a)), z0 = z, x0 = x; x += c * d; z += Math.sin(a) * d; S.push([i, x0, x, (z0 + z) / 2, a, c]); }
-  const draw = ([i, x0, x1, zz, a, c]) => {
-    const p = 1 + zz / (L * 5.5), l = Math.sin(a) * side * lx + c * flat, t = l - flat, sx = side < 0 ? L - (i + 1) * d : L - (i + 1) * d, dw = x1 - x0 + .8, X = side < 0 ? -x1 : x0 - .8; g.save(); if (side > 0) { g.scale(-1, 1); }
-    const xx = side > 0 ? -x1 : X, y = -hy * p, h = P.h * p; g.drawImage(P.img, sx, 0, d, P.h, xx, y, dw, h);
-    const s = t < 0 ? P.dark : P.lite, al = Math.min(t < 0 ? .8 : .5, Math.abs(t) * (t < 0 ? 1.05 : .8)); if (al > .02) { g.globalAlpha = al; g.drawImage(s, sx, 0, d, P.h, xx, y, dw, h); } g.restore();
-  };
-  // لما الجناح مرفوع، الطرف أقرب للعين فبينرسم آخر إشي
-  S.forEach(draw);
+function hatch(i, kind, extra) {
+  const px = (kind === 'bow' ? 1.06 : 1) * (SM ? [27, 31, 25, 29][i % 4] : [34, 40, 30, 37][i % 4]), q = clamp(devicePixelRatio || 1, 1.5, 3), S = Math.ceil(px * 1.5) + 8, el = document.createElement('canvas');
+  el.width = el.height = Math.ceil(S * q); el.className = 'bf'; el.style.width = el.style.height = S + 'px'; sky.append(el);
+  return { K: { n: kind + i }, kind, extra, i, px, q, S, el, g: el.getContext('2d'), x: -300, y: -300, a: UP, v: 0, w: 0, z: 0, lean: 0, ph: rnd(0, TAU), rate: .3, mid: .4, amp: .3, mode: 'out', tx: 0, ty: 0, ta: UP, on: null, hurry: 0, gx: 0, gy: 0, seed: rnd(0, 99), dust: 0, nap: 0, sc: extra ? 0 : 1, to: 1, loop: 0, ls: 1, spin: 0 };
 }
 function paint(b) {
-  const { g, el, K, k } = b, C = el.width / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, el.width, el.height); g.imageSmoothingQuality = 'high';
-  const hd = b.a - UP, ch = Math.cos(hd), sh = Math.sin(hd), lx = .62 * (-ch - sh) * .7; // الضو ثابت من فوق يسار الشاشة مهما لفّت
-  { // الظل: على يمين وتحت بالنسبة للشاشة، وبيبعد كل ما علت
-    const o = (3 + b.z * 26) * b.q, ox = o * .55, oy = o, X = ox * ch + oy * sh, Y = -ox * sh + oy * ch, s = (1 - b.z * .1) * b.sc; g.setTransform(s, 0, 0, s, C + X, C + Y); g.globalAlpha = .3 - b.z * .17;
-    for (const [P, r, l] of [[b.h, K.hr, .35], [b.f, K.fr, 0]]) for (const e of [-1, 1]) { const a = b.mid + b.amp * Math.sin(b.ph - l - .5) - e * b.roll * .9, c = Math.max(.08, Math.cos(a)); g.save(); g.scale(-e * c, 1); g.drawImage(P.sh, -P.w, -r * k); g.restore(); } g.globalAlpha = 1;
-  }
-  const s = (1 + b.z * .12) * b.sc; g.setTransform(s, 0, 0, s, C, C - Math.sin(b.ph + .6) * 1.6 * b.q * b.z); const N = SM ? 7 : 10;
-  for (const e of [-1, 1]) wing(b, b.h, e, K.hr * k, .35, lx, N); for (const e of [-1, 1]) wing(b, b.f, e, K.fr * k, 0, lx, N);
-  g.drawImage(b.b.img, -K.bx * k, -K.br * k);
-  { // القرون: خطوط ذهبية بتتمايل مع الطيران
-    const y = -K.hd * k, w = 34 * k, h = 72 * k, sw = Math.sin(T * 1.9 + b.seed) * .1 + b.w * 3; g.lineCap = 'round'; for (const [lw, c] of [[3.4, '#7a4a12'], [1.7, '#eec25c']]) { g.lineWidth = Math.max(c[1] === '7' ? 1.5 : .8, lw * k); g.strokeStyle = c; for (const e of [-1, 1]) { const q = (1 + Math.sin(T * 1.3 + b.seed + e) * .08), X = e * w * q - sw * h * .6, Y = y - h * (.98 - b.z * .1); g.beginPath(); g.moveTo(e * 2 * k, y); g.bezierCurveTo(e * 5 * k, y - h * .5, X - e * w * .52, Y - h * .03, X, Y); g.arc(X, Y + 5 * k, 5 * k, UP, UP + e * 4, e < 0); g.stroke(); } }
-  }
-  el.style.transform = `translate3d(${(b.x - b.S / 2).toFixed(2)}px,${(b.y - b.S / 2).toFixed(2)}px,0) rotate(${(hd * 57.2958).toFixed(2)}deg)`;
+  const { g, el } = b, C = el.width / 2, k = b.px * b.q / 100 * b.sc * (1 + b.z * .08); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, el.width, el.height); if (k < .02) return; g.lineCap = g.lineJoin = 'round';
+  g.setTransform(k * (b.spin ? Math.cos(b.spin) : 1), 0, 0, k, C, C); b.kind === 'bow' ? bow(g, b) : wings(g, b);
+  const r = b.kind === 'bow' ? b.lean : b.a - UP; el.style.transform = `translate3d(${(b.x - b.S / 2).toFixed(2)}px,${(b.y - b.S / 2).toFixed(2)}px,0) rotate(${(r * 57.2958).toFixed(2)}deg)`;
 }
 
-/* ---------- البريق ---------- */
-const sparks = [], stamp = {}; let airOn = false;
-function star(c) { if (stamp[c]) return stamp[c]; const s = cv(48, 48), g = s.getContext('2d'); g.translate(24, 24); const G = g.createRadialGradient(0, 0, 0, 0, 0, 22); G.addColorStop(0, c); G.addColorStop(1, c + '00'); g.globalAlpha = .36; g.fillStyle = G; g.fillRect(-24, -24, 48, 48); g.globalAlpha = 1; const ray = (r, f) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .17 : r * (i % 4 ? .72 : 1); g[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, -Math.cos(a) * q); } g.closePath(); g.fillStyle = f; g.fill(); }; ray(21, c); ray(12, '#fffdf4'); return stamp[c] = s; }
-function spark(x, y, vx, vy, o = {}) { if (sparks.length > (SM ? 200 : 420)) sparks.shift(); sparks.push({ x, y, vx, vy, s: o.s || rnd(5, 13), c: o.c || '#c68b32', l: 0, L: o.L || rnd(38, 78), r: rnd(-.5, .5), w: rnd(-.03, .03), tw: rnd(0, TAU), drag: o.drag || .955, g: o.g ?? .012 }); }
-/* من الذيل، ولعكس اتجاه الطيران */
-function trail(b, dt) {
-  if (b.v < .5 || (b.dust -= dt * (.55 + b.v * .34)) > 0) return; b.dust = b.mode === 'heart' ? 1 : rnd(1.6, 3.8); const c = Math.cos(b.a), s = Math.sin(b.a), t = b.px * .3 * b.sc, j = rnd(-1, 1) * b.px * .07, u = rnd(.25, .8) + b.v * .12, e = rnd(-.28, .28);
-  if (b.mode === 'heart') return spark(b.x - c * t - s * j * .5, b.y - s * t + c * j * .5, -c * .1, -s * .1, { s: rnd(10, 20), c: Math.random() < .5 ? '#c68b32' : Math.random() < .6 ? '#e45191' : b.pal[0], L: rnd(190, 270), g: 0 });
-  spark(b.x - c * t - s * j, b.y - s * t + c * j, -Math.cos(b.a + e) * u, -Math.sin(b.a + e) * u, { c: b.pal[Math.random() * 2.4 | 0], s: rnd(5, 12) });
-}
-function shine(dt) {
-  const q = Math.min(1.5, devicePixelRatio || 1), W = Math.round(innerWidth * q), H = Math.round(innerHeight * q); if (air.width !== W || air.height !== H) { air.width = W; air.height = H; }
-  if (!sparks.length) { if (airOn) { ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, W, H); airOn = false; } return; } airOn = true; ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, W, H); const sy = scrollY;
-  for (let i = sparks.length - 1; i >= 0; i--) {
-    const p = sparks[i]; if ((p.l += dt) >= p.L) { sparks.splice(i, 1); continue; } const d = Math.pow(p.drag, dt); p.vx *= d; p.vy = p.vy * d + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.w * dt;
-    const u = p.l / p.L, z = p.s * (u < .15 ? u / .15 : 1 - (u - .15) / .85 * .8) * (.72 + .28 * Math.sin(p.tw + p.l * .32)), y = p.y - sy; if (y < -20 || y > innerHeight + 20) continue; const c = Math.cos(p.r) * q, s = Math.sin(p.r) * q; ac.setTransform(c, s, -s, c, p.x * q, y * q); ac.globalAlpha = Math.min(1, (1 - u) * 2.1); ac.drawImage(star(p.c), -z, -z, 2 * z, 2 * z);
+/* ---------- نقط ناعمة وراهم ---------- */
+const dots = []; let airOn = false;
+const dot = (x, y, vx, vy, s, L = rnd(30, 60), h = 0) => { if (dots.length > (SM ? 90 : 170)) dots.shift(); dots.push({ x, y, vx, vy, s, l: 0, L, h, r: rnd(-.5, .5) }); };
+function trail(b, dt) { if (b.v < 1 || (b.dust -= dt * b.v * .3) > 0) return; b.dust = rnd(5, 9); dot(b.x - Math.cos(b.a) * b.px * .35, b.y - Math.sin(b.a) * b.px * .35, rnd(-.12, .12), rnd(-.1, .15), rnd(1.2, 2.4)); }
+const heartPath = new Path2D('M0 .9C-1.300 0-1-.9-.5-.9-.2-.9 0-.65 0-.5 0-.65.2-.9.5-.9 1-.9 1.300 0 0 .9Z');
+const puff = (x, y, n = 6) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-.3, .3), v = rnd(.8, 1.9); dot(x, y, Math.cos(a) * v, Math.sin(a) * v - .3, rnd(3.4, 5.4), rnd(34, 58), 1); } };
+function skyDraw(dt) {
+  const q = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * q), H = Math.round(innerHeight * q); if (air.width !== W || air.height !== H) { air.width = W; air.height = H; }
+  if (!dots.length && !show) { if (airOn) { ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, W, H); airOn = false; } return; } airOn = true; ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, W, H); const sy = scrollY;
+  if (show) ribbon(q, sy);
+  for (let i = dots.length - 1; i >= 0; i--) {
+    const p = dots[i]; if ((p.l += dt) >= p.L) { dots.splice(i, 1); continue; } const d = Math.pow(.95, dt); p.vx *= d; p.vy = p.vy * d + .008 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const u = p.l / p.L, s = p.s * (u < .2 ? u / .2 : 1 - (u - .2) * .9);
+    ac.globalAlpha = Math.min(1, (1 - u) * 1.8); ac.fillStyle = p.h ? PINK : SOFT; ac.setTransform(q, 0, 0, q, p.x * q, (p.y - sy) * q); ac.rotate(p.r); if (p.h) { ac.scale(s, s); ac.fill(heartPath); } else { ac.beginPath(); ac.arc(0, 0, s, 0, TAU); ac.fill(); }
   } ac.globalAlpha = 1;
 }
+
+/* ---------- الأشكال: كل شكل خط واحد متصل، [س، ص، سماكة] ونص عرضه 1 ---------- */
+const LOGO = /*LOGO*/[[-941,-549,52],[-947,-475,55],[-954,-405,59],[-961,-334,62],[-968,-262,63],[-975,-190,65],[-982,-118,67],[-988,-46,68],[-994,26,69],[-998,98,69],[-1000,170,67],[-999,242,65],[-994,313,60],[-982,383,53],[-964,449,44],[-937,506,35],[-897,545,29],[-845,545,26],[-802,502,26],[-781,437,25],[-776,367,25],[-783,297,25],[-798,227,25],[-821,160,25],[-850,96,26],[-888,35,27],[-930,-25,33],[-964,-92,43],[-977,-166,53],[-974,-240,59],[-966,-313,57],[-949,-386,48],[-916,-452,38],[-866,-503,30],[-807,-526,30],[-752,-514,36],[-719,-470,45],[-711,-410,52],[-721,-345,54],[-746,-281,49],[-789,-226,41],[-845,-200,32],[-880,-223,28],[-853,-257,29],[-789,-267,31],[-716,-267,31],[-641,-275,30],[-571,-299,33],[-521,-332,42],[-503,-343,53],[-504,-309,57],[-508,-245,54],[-507,-177,46],[-488,-121,37],[-448,-102,30],[-402,-127,27],[-359,-178,31],[-324,-241,40],[-303,-308,52],[-297,-359,60],[-297,-361,63],[-301,-314,63],[-302,-246,60],[-297,-177,55],[-281,-114,48],[-246,-68,39],[-192,-57,32],[-137,-83,30],[-90,-132,31],[-46,-189,31],[4,-236,30],[64,-254,30],[125,-240,34],[185,-226,43],[240,-241,50],[284,-284,49],[320,-338,43],[370,-392,39],[356,-456,40],[288,-484,48],[228,-516,56],[166,-540,59],[107,-550,57],[56,-534,53],[27,-490,49],[30,-431,44],[72,-382,41],[140,-365,43],[214,-374,47],[283,-397,48],[352,-421,46],[415,-455,47],[474,-494,52],[535,-526,57],[596,-547,59],[655,-550,55],[700,-528,51],[720,-481,48],[710,-425,45],[669,-381,44],[608,-366,47],[541,-374,49],[476,-392,47],[408,-419,44],[391,-389,42],[434,-332,45],[474,-278,49],[523,-235,51],[583,-216,47],[644,-230,40],[704,-265,35],[765,-299,33],[831,-315,33],[900,-308,32],[962,-285,29],[1000,-268,28]]/*END*/;
+const line = (f, n = 110) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+const smooth = (P, m = 12) => { const Q = [P[0], ...P, P[P.length - 1]], o = []; for (let i = 1; i < Q.length - 2; i++) for (let j = 0; j < m; j++) { const t = j / m, a = Q[i - 1], b = Q[i], c = Q[i + 1], d = Q[i + 2], f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); o.push(b.length > 2 ? [f(0), f(1), f(2)] : [f(0), f(1)]); } o.push(P[P.length - 1]); return o; };
+const FIG = {
+  heart: { r: .5, n: 13, pts: line(u => { const p = u * TAU; return [Math.sin(p) ** 3, -(13 * Math.cos(p) - 5 * Math.cos(2 * p) - 2 * Math.cos(3 * p) - Math.cos(4 * p)) / 16]; }), move: t => { const p = t * 1.25 % 1, k = 1 + .085 * (Math.exp(-(((p - .12) / .07) ** 2)) + .7 * Math.exp(-(((p - .36) / .08) ** 2))); return (x, y) => [x * k, y * k]; } }, // دقّتين زي القلب
+  logo: { r: 1, n: 11, w: 1, pts: smooth(LOGO.map(([x, y, w]) => [x / 1000, y / 1000, w / 1000]), 4), move: t => (x, y) => [x, y + Math.sin(x * 4 - t * 4.2) * .022] },
+  bow: { r: .74, n: 13, pts: smooth([[-.98, .56], [-.8, .4], [-.62, .5], [-.4, .5], [-.18, .24], [0, -.1], [.3, -.42], [.68, -.6], [.94, -.46], [.96, -.08], [.72, .1], [.36, .02], [0, -.1], [-.36, .02], [-.72, .1], [-.96, -.08], [-.94, -.46], [-.68, -.6], [-.3, -.42], [0, -.1], [.18, .24], [.4, .5], [.62, .5], [.8, .4], [.98, .56]]), move: t => { const f = Math.sin(t * 5) * .16; return (x, y) => { const k = y < .12 ? 1 : 0, a = f * Math.sign(x) * k, c = Math.cos(a), s = Math.sin(a), Y = y + .1; return k ? [x * c + Y * s, Y * c - x * s - .1] : [x, y + Math.sin(t * 5 + x * 5) * .035 * Math.abs(x)]; }; } },
+  butterfly: { r: .6, n: 14, pts: smooth([[0, .5], [0, .1], [0, -.3], [.12, -.62], [.42, -.95], [.86, -.98], [1, -.66], [.84, -.24], [.44, -.02], [.06, .02], [.44, .1], [.7, .36], [.6, .74], [.32, .82], [.1, .5], [0, .1], [-.1, .5], [-.32, .82], [-.6, .74], [-.7, .36], [-.44, .1], [-.06, .02], [-.44, -.02], [-.84, -.24], [-1, -.66], [-.86, -.98], [-.42, -.95], [-.12, -.62], [0, -.3]]), move: t => { const k = .58 + .42 * Math.cos(t * 5.5), up = Math.sin(t * 1.6) * .07; return (x, y) => [x * k, y - up - Math.abs(x) * (1 - k) * .3 + Math.sin(t * 5.5) * .03]; } },
+  rose: { r: .56, n: 15, pts: line(u => { const p = u * TAU, r = .36 + .62 * Math.abs(Math.cos(2.5 * p)) ** .8; return [Math.sin(p) * r, -Math.cos(p) * r]; }, 150), move: t => { const a = t * .7, c = Math.cos(a), s = Math.sin(a), k = 1 + .05 * Math.sin(t * 4); return (x, y) => [(x * c - y * s) * k, (x * s + y * c) * k]; } },
+  moon: { r: .5, n: 12, pts: [...line(u => { const a = -.95 + u * (TAU - 1.9 - .9) + .95 + .45; return [Math.sin(a + .5) * .95 , -Math.cos(a + .5) * .95]; }, 80)], move: t => { const a = Math.sin(t * 2.2) * .16, c = Math.cos(a), s = Math.sin(a); return (x, y) => [x * c - (y + 1) * s, x * s + (y + 1) * c - 1]; } }
+};
+{ // الهلال: قوس كبير، وبيرجع بقوس أصغر
+  const A = 2.35, o = line(u => { const a = A - 2 * A * u + UP * 0; return [-Math.cos(a) * .95, Math.sin(a) * .95]; }, 70), [x0, y0] = o[70], [x1, y1] = o[0], R = Math.hypot(x1 - x0, y1 - y0) / 2 / Math.sin(1.95), cx = x0 + Math.cos(1.95) * R * 1; FIG.moon.pts = [...o, ...line(u => { const a = -1.95 + 3.9 * u; return [cx - Math.cos(a) * R, Math.sin(a) * R]; }, 60)].map(([x, y]) => [x + .12, y]);
+}
+const ORDER = ['heart', 'logo', 'bow', 'butterfly', 'rose', 'moon'];
+function measure(F, R) { let L = 0; const S = F.pts.map((p, i) => { if (i) L += Math.hypot(p[0] - F.pts[i - 1][0], p[1] - F.pts[i - 1][1]); return L; }); return { S: S.map(s => s * R), L: L * R }; }
+function at(h, s) { // مكان نقطة على الخط بعد s بكسل، مع حركة الشكل
+  s = clamp(s, 0, h.L); const S = h.S; let a = 0, b = S.length - 1; while (b - a > 1) { const m = a + b >> 1; S[m] > s ? b = m : a = m; } const u = (s - S[a]) / (S[b] - S[a] || 1), p = h.F.pts[a], q = h.F.pts[b]; const [x, y] = h.mv(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u); return [h.x + x * h.R, h.y + y * h.R];
+}
+/* الخط نفسه: شريطة زهرية بهالة بيضا خفيفة حتى تبين فوق أي صورة */
+function ribbon(q, sy) {
+  const h = show, i0 = h.S.findIndex(s => s >= h.tail), P = []; if (h.pen <= h.tail || i0 < 0) return; P.push([...at(h, h.tail), h.F.pts[i0][2]]);
+  for (let i = i0; i < h.S.length && h.S[i] < h.pen; i++) { const p = h.F.pts[i], m = h.mv(p[0], p[1]); P.push([h.x + m[0] * h.R, h.y + m[1] * h.R, p[2]]); } P.push([...at(h, h.pen), P[P.length - 1][2]]);
+  ac.setTransform(q, 0, 0, q, 0, -sy * q); ac.lineCap = ac.lineJoin = 'round'; const base = SM ? 3 : 3.6;
+  const run = (c, add, al) => { ac.strokeStyle = c; ac.globalAlpha = al; if (P[0][2] === undefined) { ac.lineWidth = base + add; ac.beginPath(); P.forEach((p, i) => ac[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ac.stroke(); } else for (let i = 1; i < P.length; i++) { ac.lineWidth = Math.max(1.5, P[i][2] * h.R * .86) + add; ac.beginPath(); ac.moveTo(P[i - 1][0], P[i - 1][1]); ac.lineTo(P[i][0], P[i][1]); ac.stroke(); } };
+  run('#fff', h.F.w ? 7 : 5, .92); run(PINK, 0, 1); ac.globalAlpha = 1;
+}
+/* بيتجمعوا، والأول بيرسم والباقي وراه، وبعدها الشكل بيعمل حركته وبيفكّ */
+function love(x, y, kind) {
+  if (!swarm.length) return; kind ||= ORDER[turnNo++ % ORDER.length]; const F = FIG[kind], half = Math.min(innerWidth * .43, SM ? 190 : 250), R = half * F.r, top = 118, up = kind === 'logo' ? .6 : 1.05, keep = show?.team || [];
+  const h = show = { kind, F, R, x: clamp(x, R + 26, Math.max(R + 26, innerWidth - R - 26)), y: clamp(y, R * up + top, Math.max(R * up + top, innerHeight - R - 40)) + scrollY, t: 0, w: 0, pen: 0, tail: 0, done: 0, mv: F.move(0), ...measure(F, R) }; h.T = clamp(h.L / (SM ? 620 : 760), 1, 2.5);
+  const [sx, sy] = at(h, 0), near = swarm.filter(b => !b.extra && b.mode !== 'out' && seen(b)), all = [...new Set([...keep, ...near])]; swarm.filter(b => b.extra && !all.includes(b)).forEach(b => all.push(b));
+  const n = Math.max(6, Math.round(F.n * (SM ? .72 : 1))); while (all.length < n) { const b = hatch(all.length, all.length % 3 ? 'bow' : 'fly', true); b.x = x + rnd(-8, 8); b.y = y + scrollY + rnd(-8, 8); b.a = rnd(0, TAU); swarm.push(b); all.push(b); }
+  h.L_ = h.L; all.sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy)).forEach((b, i) => { b.mode = 'show'; b.no = i; b.slot = h.L * (1 - (i + .5) / all.length); b.lock = 0; b.on = null; b.hurry = .4; b.loop = 0; b.to = h.F.w ? .66 : .86; b.gone = 0; }); h.team = all; puff(x, y + scrollY); run();
+}
+function showStep(dt) {
+  const h = show; h.t += dt / 60; h.w += dt / 60; const ready = Math.max(0, h.t - .3); h.pen = h.L_ * io(clamp(ready / h.T, 0, 1)); const m = ready - h.T; h.mv = h.F.move(Math.max(0, m) * clamp(m / .4, 0, 1));
+  if (m > (h.kind === 'logo' ? 3.4 : 3)) { if (!h.done) { h.done = 1; } h.tail = h.L_ * io(clamp((m - (h.kind === 'logo' ? 3.4 : 3)) / .8, 0, 1)); for (const b of h.team) if (b.mode === 'show' && h.tail > b.slot) free(b); if (h.tail >= h.L_) { h.team.forEach(b => b.mode === 'show' && free(b)); show = null; } }
+}
+function free(b) { b.to = 1; if (!b.extra) return send(b); b.mode = 'bye'; b.a = Math.atan2(b.y - show.y, b.x - show.x) + rnd(-.5, .5); b.v = 3; b.to = 0; dot(b.x, b.y, rnd(-.5, .5), rnd(-1, 0), rnd(3, 5), 50, 1); }
 
 /* ---------- وين بتقعد ---------- */
 const seen = b => { const y = b.y - scrollY; return b.x > -b.px && b.x < innerWidth + b.px && y > 40 && y < innerHeight; };
@@ -79,88 +100,88 @@ const good = b => { const y = b.ty - scrollY; return y > 60 && y < innerHeight -
 function perch(b, from) { // الورد وحواف العلبة وصور المنتجات، وما بتقعد على كلام ولا على زر
   const all = $$('.bloom .fl,.pr,.grid .ph,.pack>img,#calc-list img').map(e => ({ e, r: e.getBoundingClientRect() })).filter(({ e, r }) => e !== b.on && r.width && r.top > (e.matches('.pr') ? 60 : 120) && r.top < innerHeight - 130 && !swarm.some(o => o !== b && o.on === e)), nice = all.filter(({ e }) => e.matches('.fl,.pr')); let best = null;
   for (let n = 0; n < 12 && all.length; n++) {
-    const L = nice.length && Math.random() < .7 ? nice : all, { e, r } = L[Math.random() * L.length | 0], fl = e.matches('.fl'), dot = e.matches('.pr'), x = clamp(fl || dot ? r.left + r.width / 2 : r.left + b.px * .3 + rnd(0, .3) * r.width, b.px * .5, innerWidth - b.px * .5), y = r.top + scrollY + (dot ? 0 : fl ? r.height * .4 : b.px * .3 + rnd(0, .16) * r.height);
+    const L = nice.length && Math.random() < .55 ? nice : all, { e, r } = L[Math.random() * L.length | 0], fl = e.matches('.fl'), dot = e.matches('.pr'), side = Math.random() < .5 ? .12 : .88, x = clamp(fl || dot ? r.left + r.width / 2 : r.left + r.width * side, b.px * .6, innerWidth - b.px * .6), y = r.top + scrollY + (dot ? 0 : fl ? r.height * .4 : b.px * .3);
     const gap = Math.min(400, ...swarm.filter(o => o !== b && o.mode !== 'out').map(o => Math.hypot(o.tx - x, o.ty - y))), far = from ? Math.min(460, Math.hypot(x - from.x, y - scrollY - from.y)) : 0, score = gap + far * 1.5 + (fl || dot ? 60 : 0); if (!best || score > best.score) best = { e, x, y, score };
   } return best;
 }
 function send(b, from) {
   if (!gift.hidden) return; const t = perch(b, from); if (b.mode === 'out' || !seen(b)) { if (!t) return; const left = Math.random() < .06 + .88 * (t.x < innerWidth * .6); b.x = left ? -b.px : innerWidth + b.px; b.y = clamp(t.y + rnd(-160, 200), scrollY + 90, scrollY + innerHeight - 40); b.a = left ? rnd(-.5, .2) : Math.PI + rnd(-.2, .5); b.v = 3; b.z = 1; }
-  if (from) { const dx = b.x - from.x, dy = b.y - scrollY - from.y, d = Math.hypot(dx, dy) || 1; b.gx = dx / d * 3.2 + (from.vx || 0) * 1.6; b.gy = dy / d * 3.2 + (from.vy || 0) * 1.6; b.hurry = 1; b.a += turn(b.a, Math.atan2(b.gy, b.gx)) * .55; for (let i = 0; i < 7; i++) spark(b.x, b.y, rnd(-2, 2), rnd(-2, 2), { c: b.pal[i % 3] }); }
-  if (!t) { b.on = null; b.tx = clamp(b.x + rnd(-300, 300), 60, innerWidth - 60); b.ty = scrollY + rnd(.2, .8) * innerHeight; } else { b.tx = t.x; b.ty = t.y; b.on = t.e; } b.ta = UP + rnd(-.7, .7); b.mode = 'fly'; b.via = 1; b.t0 = T;
+  if (from) { const dx = b.x - from.x, dy = b.y - scrollY - from.y, d = Math.hypot(dx, dy) || 1; b.gx += dx / d * 1.4 + (from.vx || 0) * .9; b.gy += dy / d * 1.4 + (from.vy || 0) * .9; b.hurry = .8; b.a += turn(b.a, Math.atan2(dy, dx)) * .5; if (Math.random() < .4) { b.loop = TAU; b.ls = Math.random() < .5 ? 1 : -1; } if (Math.random() < .3) b.spin = .01; }
+  if (!t) { b.on = null; b.tx = clamp(b.x + rnd(-300, 300), 60, innerWidth - 60); b.ty = scrollY + rnd(.2, .8) * innerHeight; } else { b.tx = t.x; b.ty = t.y; b.on = t.e; } b.ta = UP + rnd(-.6, .6); b.mode = 'fly'; b.via = 1; b.t0 = T; b.to = 1;
 }
 
 /* ---------- الماوس ---------- */
-/* حركة سريعة = هوا بيطيّرهم. حركة هادية = بيلحقوا الماوس. وقفة = وحدة بتحط جنبه والباقي بيلفوا. كبسة على مكان فاضي = قلب */
-const M = { x: -999, y: -999, vx: 0, vy: 0, sp: 0, t: -1e9, still: 0, in: false, busy: false };
+/* الماوس بيتحرك = بيهربوا منه بقوس ناعم، واللي جنبهم بيلحقوهم. الماوس واقف = كم وحدة بتقرّب بحشرية وبتلف حواليه، وأول ما يتحرك بتهرب */
+const M = { x: -999, y: -999, vx: 0, vy: 0, sp: 0, t: -1e9, moved: -1e9, in: false, busy: false };
 const HOT = 'a,button,input,select,textarea,label,summary,canvas,dialog,.bi,#cart,#item';
+function scare(b, by) { b.tired = T + 2; send(b, by); let i = 0; for (const o of swarm) if (o !== b && (o.mode === 'rest' || o.mode === 'guest') && Math.hypot(o.x - b.x, o.y - b.y) < 170) setTimeout(() => { if (o.mode === 'rest' || o.mode === 'guest') send(o, { x: b.x, y: b.y - scrollY }); }, 90 + 80 * i++); }
 addEventListener('pointermove', e => {
-  if (e.pointerType === 'touch') return; const n = performance.now(), dt = clamp(n - M.t, 4, 60), vx = (e.clientX - M.x) / dt, vy = (e.clientY - M.y) / dt; M.x = e.clientX; M.y = e.clientY; if (M.in && n - M.t < 200) { M.vx += (vx - M.vx) * .4; M.vy += (vy - M.vy) * .4; } else M.vx = M.vy = 0; M.sp = Math.hypot(M.vx, M.vy); M.t = n; M.in = true; M.busy = !!e.target.closest?.(HOT);
-  if (M.sp > 1.15) for (const b of swarm) if (b.mode !== 'out' && b.mode !== 'heart' && b.hurry < .5 && Math.hypot(b.x - M.x, b.y - scrollY - M.y) < 60 + b.px * .6 + M.sp * 26) { b.tired = T + 1.6; send(b, M); }
+  if (e.pointerType === 'touch') return; const n = performance.now(), dt = clamp(n - M.t, 4, 60), vx = (e.clientX - M.x) / dt, vy = (e.clientY - M.y) / dt; M.x = e.clientX; M.y = e.clientY; if (M.in && n - M.t < 200) { M.vx += (vx - M.vx) * .4; M.vy += (vy - M.vy) * .4; } else M.vx = M.vy = 0; M.sp = Math.hypot(M.vx, M.vy); if (M.sp > .05) M.moved = n; M.t = n; M.in = true; M.busy = !!e.target.closest?.(HOT);
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { M.in = false; });
 addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch') for (const b of swarm) if (b.mode !== 'heart' && Math.hypot(b.x - e.clientX, b.y - scrollY - e.clientY) < 50 + b.px * .4) send(b, { x: e.clientX, y: e.clientY });
+  if (e.pointerType === 'touch') for (const b of swarm) if ((b.mode === 'rest' || b.mode === 'fly') && Math.hypot(b.x - e.clientX, b.y - scrollY - e.clientY) < 56) scare(b, { x: e.clientX, y: e.clientY });
 }, { passive: true });
-addEventListener('click', e => { if (!e.isTrusted && !window.__fly) return; if (e.target.closest?.(HOT) || !gift.hidden || heart || $('dialog[open]') || getSelection()?.toString()) return; love(e.clientX, e.clientY); });
-/* القلب: بيطيروا ورا بعض على شكل قلب وبيرسموه بالبريق */
-const HX = p => 16 * Math.sin(p) ** 3 / 16, HY = p => -(13 * Math.cos(p) - 5 * Math.cos(2 * p) - 2 * Math.cos(3 * p) - Math.cos(4 * p)) / 16;
-function love(x, y) {
-  const L = swarm.filter(b => b.mode !== 'out' && seen(b)); if (L.length < 2) return; const R = SM ? 104 : 156; heart = { x: clamp(x, R + 44, innerWidth - R - 44), y: clamp(y, R + 118, innerHeight - R * 1.1 - 40) + scrollY, R, t: 0, n: L.length, L };
-  L.sort((a, b) => Math.atan2(a.y - heart.y, a.x - heart.x) - Math.atan2(b.y - heart.y, b.x - heart.x)).forEach((b, i) => { b.mode = 'heart'; b.slot = i / L.length * TAU; b.lock = 0; b.on = null; b.hurry = .5; }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; spark(x, y + scrollY, Math.cos(a) * 2.4, Math.sin(a) * 2.4, { s: rnd(6, 12), c: i % 2 ? '#c68b32' : '#e45191' }); }
+addEventListener('click', e => { if (!e.isTrusted && !window.__fly) return; if (e.target.closest?.('.brand')) return void setTimeout(() => love(innerWidth / 2, innerHeight * (SM ? .5 : .46), 'logo'), 350); if (e.target.closest?.(HOT) || !gift.hidden || $('dialog[open]') || getSelection()?.toString()) return; love(e.clientX, e.clientY); });
+function guests() { // مين بيقرّب من الماوس وهو واقف
+  const n = performance.now(), idle = n - M.moved, want = M.in && !M.busy && !show && idle > 900 && idle < 11000 && M.y > 70 && !SM ? 4 : 0, now = swarm.filter(b => b.mode === 'guest');
+  if (now.length > want) now.slice(want).forEach(b => send(b)); else if (now.length < want) { const c = swarm.filter(b => (b.mode === 'rest' || b.mode === 'fly' && b.hurry < .1) && !(b.tired > T) && seen(b)).map(b => [Math.hypot(b.x - M.x, b.y - scrollY - M.y), b]).sort((a, b) => a[0] - b[0])[0]; if (c && c[0] < 700) { const b = c[1]; b.mode = 'guest'; b.on = null; b.slot = [0, 1, 2, 3].find(i => !now.some(o => o.slot === i)); b.t0 = T; } }
 }
-function guests() { // مين بيلحق الماوس هلأ
-  const n = performance.now(), idle = n - M.t, want = M.in && !M.busy && !heart && idle < 9000 && M.sp < 1.15 && M.y > 70 ? (SM ? 0 : 3) : 0, now = swarm.filter(b => b.mode === 'guest');
-  if (now.length > want) now.slice(want).forEach(b => send(b)); else if (now.length < want && idle < 7000) { const c = swarm.filter(b => (b.mode === 'rest' || b.mode === 'fly' && !b.hurry) && !(b.tired > T) && seen(b)).map(b => [Math.hypot(b.x - M.x, b.y - scrollY - M.y), b]).sort((a, b) => a[0] - b[0])[0]; if (c && c[0] < 620 && Math.random() < .5) { c[1].mode = 'guest'; c[1].on = null; c[1].slot = now.length; c[1].t0 = T; } }
-}
+/* قطار: كل فترة بيمشوا ورا بعض بموجة ولفّة، وبيرجعوا كل واحد لمكانه */
+let train = null;
+function chooChoo() { if (show || train || SM && scrollY < 200) return; const L = swarm.filter(b => (b.mode === 'rest' || b.mode === 'fly') && seen(b) && !b.extra).slice(0, 5); if (L.length < 3) return; const d = Math.random() < .5 ? 1 : -1; train = { t: 0, d, y: scrollY + innerHeight * rnd(.35, .6), A: innerHeight * .1 }; L.sort((a, b) => (b.x - a.x) * d).forEach((b, i) => { b.mode = 'train'; b.no = i; b.on = null; b.lock = 0; }); }
+const rail = (t, h) => { const W = innerWidth, x = -60 + t * (SM ? 150 : 250), u = x / W, c = clamp((u - .42) / .16, 0, 1) * TAU, r = SM ? 34 : 56; return [(h.d > 0 ? x + Math.sin(c) * r - 0 : W - x - Math.sin(c) * r), h.y + Math.sin(u * 9) * h.A - (1 - Math.cos(c)) * r]; };
 
 /* ---------- الطيران ---------- */
-const ease = (k, dt) => 1 - Math.pow(1 - k, dt);
 function step(b, dt) {
-  let gx = b.tx, gy = b.ty, top = 3.1 + (120 - b.px) * .012, agile = .085, fly = 1; b.hurry *= Math.pow(.978, dt); if (b.hurry < .03) b.hurry = 0;
+  let gx = b.tx, gy = b.ty, top = 2.5 + (44 - b.px) * .03, agile = .085; b.hurry *= Math.pow(.975, dt); if (b.hurry < .03) b.hurry = 0; b.sc += (b.to - b.sc) * ease(.07, dt); if (b.spin) { b.spin += .13 * dt; if (b.spin > TAU) b.spin = 0; }
+  if (b.mode === 'bye') { b.x += Math.cos(b.a) * b.v * dt; b.y += Math.sin(b.a) * b.v * dt - .4 * dt; b.sc = Math.max(0, b.sc - .012 * dt); flap(b, dt, 1, 0); if (b.sc < .03) { b.el.remove(); swarm.splice(swarm.indexOf(b), 1); } return; }
   if (b.mode === 'rest') return sit(b, dt);
-  if (b.mode === 'guest') {
-    const still = performance.now() - M.t > 650, my = M.y + scrollY; if (b.slot === 0 && still) { gx = M.x + 20; gy = my + 30; if (Math.hypot(gx - b.x, gy - b.y) < 14) { b.x += (gx - b.x) * ease(.12, dt); b.y += (gy - b.y) * ease(.12, dt); b.a += turn(b.a, UP - .5) * ease(.06, dt); b.v *= Math.pow(.8, dt); return flap(b, dt, .12, 1); } }
-    else { const w = (b.slot ? 1.15 : .9) * (b.slot % 2 ? 1 : -1), q = T * w + b.slot * 2.1 + b.seed, R = 74 + b.slot * 24 + 16 * Math.sin(T * .8 + b.seed); gx = M.x + Math.cos(q) * R; gy = my + Math.sin(q) * R * .78; }
-    top = 4.6; agile = .13;
-  } else if (b.mode === 'heart') {
-    const h = heart, p = b.slot + h.t * 1.5, x = h.x + HX(p) * h.R, y = h.y + HY(p) * h.R, x2 = h.x + HX(p + .03) * h.R, y2 = h.y + HY(p + .03) * h.R, D = Math.hypot(x - b.x, y - b.y); if (!b.lock && D < 40) b.lock = .001;
-    if (b.lock) { b.lock = Math.min(1, b.lock + .035 * dt); const k = ease(.08 + b.lock * .5, dt), a0 = b.a; b.x += (x - b.x) * k; b.y += (y - b.y) * k; b.a += turn(b.a, Math.atan2(y2 - y, x2 - x)) * ease(.3, dt); b.v = 3.4; b.roll += (clamp(turn(a0, b.a) / dt * 5, -.5, .5) - b.roll) * ease(.12, dt); trail(b, dt); return flap(b, dt, 1, 0); }
-    gx = x; gy = y; top = 8.5; agile = .24;
+  if (b.mode === 'guest') { const w = b.slot % 2 ? 1 : -1, q = T * .75 + b.slot * TAU / 4 + b.seed * .02, R = 58 + 10 * Math.sin(T * 1.6 + b.slot); gx = M.x + Math.cos(q) * R; gy = M.y + scrollY + Math.sin(q) * R * .85; top = 3.4; agile = .14; if (w < 0 && Math.random() < .002 * dt) b.spin = .01; }
+  else if (b.mode === 'show' || b.mode === 'train') { // ماشيين على خط: ورا القلم، أو ورا القطار
+    const h = show, tr = b.mode === 'train'; let p, q; if (tr) { const t = train.t - b.no * .24; p = rail(Math.max(0, t), train); q = rail(Math.max(0, t) + .05, train); } else { const s = Math.min(b.slot, h.pen - b.no * (SM ? 13 : 17)); p = at(h, s); q = s < b.slot - 1 ? at(h, s + 5) : null; if (s < 0) p = [p[0] + Math.cos(T * 4 + b.no) * 20, p[1] + Math.sin(T * 4 + b.no) * 20]; }
+    const D = Math.hypot(p[0] - b.x, p[1] - b.y); if (!b.lock && D < 46) b.lock = .001;
+    if (b.lock) { b.lock = Math.min(1, b.lock + .04 * dt); const k = ease(.1 + b.lock * .5, dt), x0 = b.x, y0 = b.y; b.x += (p[0] - b.x) * k; b.y += (p[1] - b.y) * k; const vx = (b.x - x0) / dt, vy = (b.y - y0) / dt; b.v = Math.hypot(vx, vy); const a = q && b.v > .5 ? Math.atan2(vy, vx) : UP + Math.sin(T * 1.5 + b.seed) * .15; b.a += turn(b.a, a) * ease(q ? .28 : .12, dt); b.lean += (clamp(q ? vx * .07 : 0, -.5, .5) - b.lean) * ease(.14, dt); trail(b, dt); return flap(b, dt, q ? 1 : .45, 0); }
+    [gx, gy] = p; top = 8; agile = .24;
   } else if (b.via) { // بتقرّب من ورا القعدة حتى توصل وراسها بالاتجاه الصح
-    gx = b.tx - Math.cos(b.ta) * 80; gy = b.ty - Math.sin(b.ta) * 80; if (Math.hypot(gx - b.x, gy - b.y) < 46 || T - b.t0 > 9) b.via = 0;
+    gx = b.tx - Math.cos(b.ta) * 60; gy = b.ty - Math.sin(b.ta) * 60; if (Math.hypot(gx - b.x, gy - b.y) < 40 || T - b.t0 > 9) b.via = 0;
   }
-  const D = Math.hypot(gx - b.x, gy - b.y) || 1, free = clamp((D - 60) / 260, 0, 1), landing = b.mode === 'fly' && !b.via;
-  if (landing && D < 26) { const k = ease(.075, dt); b.x += (gx - b.x) * k; b.y += (gy - b.y) * k; b.a += turn(b.a, b.ta) * ease(.07, dt); b.v *= Math.pow(.86, dt); b.roll *= Math.pow(.9, dt); if (D < 1.2) { if (!b.on) return send(b); b.mode = 'rest'; b.nap = rnd(5, 13); b.on.querySelector?.('.fi')?.animate([{ transform: 'rotate(0) translateY(0)' }, { transform: 'rotate(7deg) translateY(3px)', offset: .25 }, { transform: 'rotate(-3deg)', offset: .6 }, { transform: 'rotate(0)' }], { duration: 1500, easing: 'ease-in-out' }); } return flap(b, dt, clamp(D / 40, 0, .5), 0); }
+  if (M.in && M.sp > .1 && (b.mode === 'fly' || b.mode === 'guest')) { // الهروب: دفعة لبرا ومعها لفّة حوالين الماوس، بتقوى كل ما قرّب
+    const dx = b.x - M.x, dy = b.y - scrollY - M.y, d = Math.hypot(dx, dy) || 1, R = 118 + Math.min(90, M.sp * 34); if (d < R) { const k = (1 - d / R) ** 1.5 * (.42 + Math.min(.5, M.sp * .25)) * dt, sd = Math.sign(Math.cos(b.a) * dy - Math.sin(b.a) * dx) || 1; b.gx += (dx / d - dy / d * sd * -.65) * k; b.gy += (dy / d + dx / d * sd * -.65) * k; b.hurry = Math.max(b.hurry, .5 * (1 - d / R)); if (b.mode === 'guest') { b.mode = 'fly'; send(b, M); } }
+  }
+  const push = Math.hypot(b.gx, b.gy); if (push > 5) { b.gx *= 5 / push; b.gy *= 5 / push; }
+  const D = Math.hypot(gx - b.x, gy - b.y) || 1, free = clamp((D - 60) / 260, 0, 1), landing = b.mode === 'fly' && !b.via && push < .4;
+  if (landing && D < 26) { const k = ease(.075, dt); b.x += (gx - b.x) * k; b.y += (gy - b.y) * k; b.a += turn(b.a, b.ta) * ease(.07, dt); b.v *= Math.pow(.86, dt); b.lean += ((b.ta - UP) * .5 - b.lean) * ease(.07, dt); if (D < 1.2) { if (!b.on) return send(b); b.mode = 'rest'; b.nap = rnd(6, 15); b.on.querySelector?.('.fi')?.animate([{ transform: 'rotate(0) translateY(0)' }, { transform: 'rotate(4deg) translateY(2px)', offset: .25 }, { transform: 'rotate(-2deg)', offset: .6 }, { transform: 'rotate(0)' }], { duration: 1400, easing: 'ease-in-out' }); } return flap(b, dt, clamp(D / 40, 0, .5), 0); }
   // الاتجاه بيلف بسلاسة نحو الهدف، والجسم دايمًا ماشي لقدام مش على جنبه
-  const aim = Math.atan2(gy - b.y, gx - b.x) + (Math.sin(T * 1.7 + b.seed) * .5 + Math.sin(T * 3.1 + b.seed * 2) * .28) * free, df = turn(b.a, aim), near = clamp(1 - D / 150, 0, 1), W = clamp(df * (.055 + near * .12) * (1 + b.hurry), -agile - near * .12, agile + near * .12);
-  b.w += (W - b.w) * ease(.16, dt); b.a += b.w * dt; const go = top * (1 + b.hurry * 1.5) * Math.min(1, .16 + D / 170) * (1 - Math.min(.62, Math.abs(df) * .3)) * (1 + .26 * Math.sin(b.ph + .4)); b.v += (go - b.v) * ease(.07 + b.hurry * .1, dt);
-  b.x += (Math.cos(b.a) * b.v + b.gx) * dt; b.y += (Math.sin(b.a) * b.v + b.gy) * dt; b.gx *= Math.pow(.9, dt); b.gy *= Math.pow(.9, dt); b.roll += (clamp(b.w * 7, -.62, .62) - b.roll) * ease(.1, dt); trail(b, dt); flap(b, dt, fly, 0);
+  const aim = push > .8 ? Math.atan2(Math.sin(b.a) * b.v + b.gy, Math.cos(b.a) * b.v + b.gx) : Math.atan2(gy - b.y, gx - b.x) + (Math.sin(T * 1.5 + b.seed) * .6 + Math.sin(T * 2.7 + b.seed * 2) * .3) * free, df = turn(b.a, aim), near = clamp(1 - D / 150, 0, 1); let W = clamp(df * (.055 + near * .12 + Math.min(.1, push * .03)) * (1 + b.hurry), -agile - near * .12, agile + near * .12);
+  if (b.loop > 0) { W = .125 * b.ls; b.loop -= .125 * dt; } b.w += (W - b.w) * ease(b.loop > 0 ? .3 : .16, dt); b.a += b.w * dt; const go = top * (1 + b.hurry * 1.3) * Math.min(1, .16 + D / 170) * (1 - Math.min(.62, Math.abs(b.loop > 0 ? 0 : df) * .3)) * (1 + .22 * Math.sin(b.ph + .4)); b.v += (go - b.v) * ease(.07 + b.hurry * .06, dt);
+  const vx = Math.cos(b.a) * b.v + b.gx, vy = Math.sin(b.a) * b.v + b.gy; b.x += vx * dt; b.y += vy * dt; b.gx *= Math.pow(.93, dt); b.gy *= Math.pow(.93, dt); b.lean += (clamp(vx * .09, -.55, .55) - b.lean) * ease(.09, dt);
+  if (b.mode === 'fly' && M.in) b.x = clamp(b.x, -b.px, innerWidth + b.px); trail(b, dt); flap(b, dt, 1, 0);
 }
-function sit(b, dt) { // واقفة: بتفتح وبتسكّر على مهلها، وبتلف راسها على الماوس إذا قرّب
-  b.nap -= dt / 60; b.v = 0; b.roll *= Math.pow(.9, dt); const d = Math.hypot(b.x - M.x, b.y - scrollY - M.y), look = M.in && d < 260 ? b.ta + clamp(turn(b.ta, Math.atan2(M.y + scrollY - b.y, M.x - b.x)), -.9, .9) * (1 - d / 320) : b.ta; b.a += turn(b.a, look) * ease(.035, dt);
-  if (M.in && d < 26 + b.px * .28 && M.sp > .12) { b.tired = T + 1; return send(b, M); } flap(b, dt, 0, M.in && d < 150 ? 1 - d / 150 : 0);
+function sit(b, dt) { // واقفة: بتفتح وبتسكّر على مهلها، وبتطير إذا قرّب الماوس
+  b.nap -= dt / 60; b.v = 0; const d = Math.hypot(b.x - M.x, b.y - scrollY - M.y); b.a += turn(b.a, b.ta) * ease(.035, dt); b.lean += ((b.ta - UP) * .5 + Math.sin(T * 1.4 + b.seed) * .05 - b.lean) * ease(.05, dt);
+  if (M.in && d < 74 + Math.min(80, M.sp * 34) && M.sp > .1) return scare(b, M); flap(b, dt, 0, M.in && d < 170 ? 1 - d / 170 : 0);
 }
 function flap(b, dt, up, alert) {
-  const glide = b.mode === 'fly' && !b.hurry && !b.via === false && up > .8 ? clamp(Math.sin(T * 1.1 + b.seed * 5) * 3 - 1.7, 0, 1) : 0; let rate = .16 + alert * .5, mid = .62, amp = .5;
-  if (up > .05) { rate = (3.5 + b.hurry * 3 + (110 - b.px) * .018) * (1 - glide * .7); mid = .2 + glide * .1; amp = 1.02 - glide * .8; } else amp += alert * .1;
-  b.rate += (rate - b.rate) * ease(.09, dt); b.mid += (mid - b.mid) * ease(.07, dt); b.amp += (amp - b.amp) * ease(.07, dt); b.ph += b.rate * TAU * dt / 60; b.z += (Math.min(1, up) - b.z) * ease(.06, dt); b.sc += ((b.mode === 'heart' ? .58 : 1) - b.sc) * ease(.05, dt);
+  const bw = b.kind === 'bow', glide = b.mode === 'fly' && !b.hurry && up > .8 ? clamp(Math.sin(T * 1.1 + b.seed * 5) * 3 - 1.7, 0, 1) : 0; let rate = .18 + alert * .7, mid = .5, amp = .42;
+  if (up > .05) { rate = ((bw ? 2.4 : 3.6) + b.hurry * 2.4) * (1 - glide * .7) * (.4 + .6 * up); mid = .42; amp = .92 - glide * .6; }
+  b.rate += (rate - b.rate) * ease(.09, dt); b.mid += (mid - b.mid) * ease(.07, dt); b.amp += (amp - b.amp) * ease(.07, dt); b.ph += b.rate * TAU * dt / 60; b.z += (Math.min(1, up) - b.z) * ease(.06, dt);
 }
 function beat(n) {
-  raf = 0; if (document.hidden || !swarm.length) return; raf = requestAnimationFrame(beat); const dt = clamp((n - last) / 16.67, .1, 2.6); last = n; if ($('dialog[open]')) return; T += dt / 60; if (n - M.t > 60) { M.sp *= Math.pow(.85, dt); M.vx *= .85; M.vy *= .85; }
-  lag = dt > 1.9 ? lag + 1 : Math.max(0, lag - 1); if (lag > 110 && swarm.length > 2) { lag = 0; const b = swarm.pop(); b.el.remove(); if (heart) heart.L = heart.L.filter(x => x !== b); $('.drift')?.remove(); } // جهاز ضعيف: بنخفف العدد
-  if (heart) { if (heart.L.some(b => b.lock)) heart.t += dt / 60; if (heart.t > 4.4 || heart.L.length < 2 || (heart.q = (heart.q || 0) + dt) > 520) { const L = heart.L; heart = null; L.forEach(b => send(b)); } }
-  for (const b of swarm) { if (b.mode === 'out') continue; const v = seen(b); if (v || b.mode !== 'rest') step(b, dt); if (v) { paint(b); b.off = 0; } else if (!b.off) { b.off = 1; b.el.style.transform = 'translate(-999px,-999px)'; } }
-  shine(dt);
+  raf = 0; if (document.hidden || !swarm.length) return; raf = requestAnimationFrame(beat); const dt = clamp((n - last) / 16.67, .1, 2.6); last = n; if ($('dialog[open]')) return; T += dt / 60; if (n - M.t > 60) { M.sp *= Math.pow(.88, dt); M.vx *= .88; M.vy *= .88; }
+  lag = dt > 1.9 ? lag + 1 : Math.max(0, lag - 1); if (lag > 110 && swarm.length > 3 && !show && !train) { lag = 0; const b = swarm.pop(); b.el.remove(); $('.drift')?.remove(); } // جهاز ضعيف: بنخفف العدد
+  if (show) showStep(dt); if (train && (train.t += dt / 60 * ((train.w = (train.w || 0) + dt / 60) > 5 || swarm.every(b => b.mode !== 'train' || b.lock) ? 1 : 0)) > (innerWidth + 260) / (SM ? 150 : 250) + 1) { train = null; swarm.forEach(b => b.mode === 'train' && send(b)); } if (train && !swarm.some(b => b.mode === 'train')) train = null;
+  for (const b of [...swarm]) { if (b.mode === 'out') continue; const v = seen(b); if (v || b.mode !== 'rest') step(b, dt); if (v) { paint(b); b.off = 0; } else if (!b.off) { b.off = 1; b.el.style.transform = 'translate(-999px,-999px)'; } }
+  skyDraw(dt);
 }
 const run = () => { if (!raf && swarm.length && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(beat); } }; document.addEventListener('visibilitychange', run);
-let sT = 0; const settle = () => { clearTimeout(sT); sT = setTimeout(() => swarm.forEach((b, i) => setTimeout(() => { if (b.mode !== 'heart' && b.mode !== 'guest' && !good(b)) send(b); }, i * rnd(120, 340))), 200); };
+let sT = 0; const settle = () => { clearTimeout(sT); sT = setTimeout(() => swarm.forEach((b, i) => setTimeout(() => { if ((b.mode === 'rest' || b.mode === 'fly' || b.mode === 'out') && !good(b)) send(b); }, i * rnd(80, 220))), 200); };
 addEventListener('scroll', settle, { passive: true }); addEventListener('px:grid', settle); addEventListener('resize', settle);
-function wake() {
-  if (calm || swarm.length || !gift.hidden || !KINDS.length) return; const im = new Image(); im.onload = () => {
-    if (swarm.length) return; sheet = im; document.body.append(sky, air); swarm = KINDS.slice(0, SM ? 3 : 5).map(hatch); swarm.forEach((b, i) => setTimeout(() => send(b), 200 + i * 520)); run();
-    setInterval(() => { if (document.hidden || $('dialog[open]')) return; guests(); for (const b of swarm) if (b.mode === 'rest' && b.nap < 0 && seen(b)) { send(b); break; } }, 450);
-  }; im.src = PX.url('fly');
+function wake(first) {
+  if (calm || swarm.length || !gift.hidden) return; document.body.append(air, sky); swarm = Array.from({ length: SM ? 5 : 9 }, (_, i) => hatch(i, i % 2 ? 'fly' : 'bow')); swarm.forEach((b, i) => setTimeout(() => send(b), 200 + i * 320)); run();
+  if (first) setTimeout(() => { if (!$('dialog[open]') && !show) love(innerWidth / 2, innerHeight * (SM ? .57 : .5), 'logo'); }, 1300); // أول ما تنفتح الهدية: بيكتبوا شعار المتجر
+  let k = 0; setInterval(() => { if (document.hidden || $('dialog[open]')) return; guests(); if (++k % 60 === 0) chooChoo(); for (const b of swarm) if (b.mode === 'rest' && b.nap < 0 && seen(b)) { send(b); break; } }, 450);
 }
-window.PX.fly = { wake, get swarm() { return swarm; }, love, M };
+window.PX.fly = { wake, get swarm() { return swarm; }, get show() { return show; }, love, chooChoo, M };
 if (gift.hidden) setTimeout(wake, 900);
 }
