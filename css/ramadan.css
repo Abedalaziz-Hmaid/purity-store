@@ -1,0 +1,38 @@
+/* شريط الإعلان */
+.ram-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;padding:9px 16px;background:#dff0ec;color:#1f4f4a;text-decoration:none;font-size:17px;line-height:1.4;text-align:center}.ram-bar:hover{background:#cfe7e1}.ram-bar b:empty{display:none}
+
+/* قسم رمضان: كل باكج ببلوك واحد */
+.ram{--rm:#2f625e;--rd:#e7f3f1;--rl:#f5fafa;--ri:#26544f;position:relative;padding-top:0;color:var(--ri);background:linear-gradient(180deg,var(--rd),var(--rl) 50%,var(--rd));overflow:clip}
+#ram-flags{position:absolute;inset:0 0 auto;width:100%;height:230px;pointer-events:none;z-index:1}
+.ram-head{position:relative;text-align:center;padding-top:200px;display:grid;gap:4px;justify-items:center}.ram-head p{font-size:20px;text-wrap:balance}
+.ram-days{font-weight:700;color:var(--rm)}
+.rp{display:grid;grid-template-columns:minmax(0,1.120fr) minmax(0,.88fr);gap:10px clamp(20px,4vw,56px);align-items:center;margin-top:36px;padding:clamp(16px,2.400vw,34px);background:rgba(255,255,255,.82);border-radius:28px}
+.rp.flip .rp-pic{order:2}.rp[hidden]{display:none}
+.rp-pic{position:relative;display:grid;justify-items:center;gap:12px}
+.rp-live{position:relative;width:100%;height:clamp(420px,42vw,580px)}.rp-live[hidden],.rp-all[hidden]{display:none}.rp-live canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}.rp-live canvas:active{cursor:grabbing}
+#ly-cv:not(.ok){background:url(../img/lay-stand.webp) center bottom/auto 100% no-repeat}#ram-cv:not(.ok){background:url(../img/ram-lantern.webp) center bottom/auto 100% no-repeat}
+.rp-all{width:auto;height:clamp(420px,42vw,580px);max-width:100%;object-fit:contain;border-radius:20px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--rd)}.seg2 button{min-height:44px;padding:2px 22px;border:0;border-radius:11px;background:none;font-weight:700;color:var(--ri)}.seg2 button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(40,70,90,.16)}
+.ram-glow{position:absolute;inset:0 2% -2%;background:radial-gradient(closest-side at 50% 60%,rgba(255,224,150,.85),rgba(255,214,140,.38) 46%,rgba(255,200,120,0));pointer-events:none}
+#ram-lit{position:absolute;bottom:0;inset-inline-start:0;min-height:44px;padding:2px 16px;border:1.500px solid color-mix(in srgb,var(--rm) 40%,#fff);border-radius:12px;background:rgba(255,255,255,.9);color:var(--rm);font-weight:700}#ram-lit:hover{background:#fff}
+.rp-txt,.rp-txt>div{display:grid;gap:16px;align-content:start}.rp-txt h3{font-family:"Aref Ruqaa",Zain,serif;font-weight:400;font-size:clamp(46px,5.400vw,74px);line-height:1.250;color:#9a6816}.rp-txt>p{font-size:20px;line-height:1.550}
+.ram .sw button[aria-pressed=true]{box-shadow:0 0 0 3px #b47c1f}
+.rp-size{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rp-size button{display:grid;gap:4px;align-content:space-between;padding:10px 14px;border:2px solid color-mix(in srgb,var(--rm) 24%,#fff);border-radius:14px;background:#fff;text-align:start;line-height:1.3;color:var(--ri)}.rp-size button>b{font-size:18px;font-weight:800}.rp-size .price{color:var(--ri)}.rp-size .price b{color:var(--ri);font-size:26px}
+.rp-size button[aria-pressed=true]{border-color:var(--rm);box-shadow:inset 0 0 0 1px var(--rm);background:var(--rl)}
+.ram .dots{grid-template-columns:1fr 1fr;gap:4px 16px}.ram .dots li{font-size:16px;line-height:1.4}.ram .dots li::before{border-radius:0;transform:rotate(45deg);background:#d9a441}
+.rp .btn,.rp-mini .btn{background:var(--rm)}.rp .btn:hover,.rp-mini .btn:hover{background:color-mix(in srgb,var(--rm) 80%,#000)}
+/* قمر كل ليلة */
+.ly-nights{grid-column:1/-1;border-top:1px solid var(--rd);padding-top:8px}.ly-moons{display:flex;justify-content:space-between;gap:2px;padding:6px 2px;overflow-x:auto;scrollbar-width:none}.ly-moons::-webkit-scrollbar{display:none}
+.ly-moons li{flex:0 0 auto}.ly-moons button{display:grid;justify-items:center;gap:1px;width:34px;min-height:62px;padding:3px 0;border:0;border-radius:12px;background:none;color:inherit;line-height:1.200}.ly-moons li:last-child button{width:48px}.ly-moons canvas{width:32px;height:32px;transition:transform .25s}.ly-moons small{font-size:15px}.ly-moons button:hover canvas{transform:scale(1.140)}
+.ly-moons button[aria-pressed=true]{background:#fff;box-shadow:0 3px 12px rgba(60,85,115,.18);font-weight:700}.ly-moons button[aria-pressed=true] canvas{transform:scale(1.180)}
+.ly-now{margin-top:6px;text-align:center;font-size:19px;min-height:1.600em}
+.rp-mini{display:grid;grid-template-columns:112px 1fr auto auto;gap:22px;align-items:center;margin-top:24px;padding:16px 22px 16px 26px;background:rgba(255,255,255,.82);border-radius:24px}.rp-mini[hidden]{display:none}.rp-mini img{width:112px;height:112px;object-fit:cover;border-radius:56px 56px 14px 14px}.rp-mini p{font-size:18px}.rp-mini .price{white-space:nowrap}.rp-mini .price b{font-size:30px;color:var(--ri)}
+.ram-note{margin:22px auto 0;max-width:86ch;font-size:16px;text-align:center}
+@media(max-width:980px){.ly-moons{justify-content:flex-start}.ly-moons button{width:46px;min-height:66px}.ly-moons canvas{width:38px;height:38px}}
+@media(max-width:860px){
+  .ram-bar{font-size:16px;gap:2px 10px;padding:8px 10px}
+  #ram-flags{height:170px}.ram-head{padding-top:148px}.ram-head p{font-size:18px}
+  .rp{grid-template-columns:minmax(0,1fr);padding:12px 14px 18px;border-radius:24px;margin-top:24px}.rp.flip .rp-pic{order:0}.rp-live,.rp-all{height:min(400px,97vw)}.ram .dots{grid-template-columns:1fr}.ram .dots li{font-size:17px}.rp-txt h3{font-size:46px}.rp-txt>p{font-size:18px}.ly-nights{order:-1;border:0;padding:0}.rp-pic{order:-2!important}
+  .ly-moons{margin-inline:-14px;padding-inline:14px}.ly-now{font-size:17px}
+  .rp-mini{grid-template-columns:84px 1fr;gap:12px 16px;padding:14px}.rp-mini img{width:84px;height:84px}.rp-mini .btn{padding-inline:18px}.rp-mini .price{align-self:center}
+}

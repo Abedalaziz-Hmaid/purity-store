@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>متجر نقاء للتوزيعات</title>
+<meta name="description" content="توزيعات أفراح وحنة وتخرج ومواليد وأعياد، مطبوعة بأسمائكم. توصيل لكل قطاع غزة.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fde6ef">
+<link rel="canonical" href="https://abedalaziz-hmaid.github.io/purity-store/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:site_name" content="متجر نقاء">
+<meta property="og:title" content="متجر نقاء للتوزيعات">
+<meta property="og:description" content="توزيعات أفراح وحنة وتخرج ومواليد ورمضان. اختاري، واطلبي على واتساب، والتوصيل لكل قطاع غزة.">
+<meta property="og:url" content="https://abedalaziz-hmaid.github.io/purity-store/">
+<meta property="og:image" content="https://abedalaziz-hmaid.github.io/purity-store/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/logo.webp">
+<link rel="preload" href="fonts/zain-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/magic.css">
+<link rel="stylesheet" href="css/order.css">
+<link rel="stylesheet" href="css/ramadan.css">
+</head>
+<body>
+<div id="gift" hidden>
+  <i class="flap t"></i><i class="flap b"></i><i class="flap r"></i><i class="flap l"></i>
+  <i class="band v"></i><i class="band h"></i>
+  <div class="gtag"><img src="img/logo.webp" width="92" height="92" alt=""><b>فرحتكم بتبدأ من هون</b><span>اسحبي الشريطة لتحت</span></div>
+  <svg id="bow" viewBox="-220 -200 440 560" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--r1)"/><stop offset=".5" style="stop-color:var(--r2)"/><stop offset="1" style="stop-color:var(--r3)"/></linearGradient></defs>
+    <path id="b-tl" fill="none" style="stroke:var(--r3)" stroke-width="30"/><path id="b-tr" fill="none" style="stroke:var(--r3)" stroke-width="30"/>
+    <path id="b-l" fill="url(#g1)"/><path id="b-r" fill="url(#g1)"/><path id="b-il" fill="none" style="stroke:var(--pink-d)" stroke-opacity=".45" stroke-width="6" stroke-linecap="round"/><path id="b-ir" fill="none" style="stroke:var(--pink-d)" stroke-opacity=".45" stroke-width="6" stroke-linecap="round"/>
+    <rect id="b-k" x="-27" y="-28" width="54" height="58" rx="17" style="fill:var(--r2)"/></svg>
+  <button id="g-open" class="btn" type="button">فكّي الشريطة</button><button id="g-skip" type="button">ادخلي على المتجر مباشرة</button>
+</div>
+<script>try{var R=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!R&&!localStorage.getItem('px-gift')){document.getElementById('gift').hidden=false;document.documentElement.classList.add('lock')}localStorage.removeItem('px-dye')}catch(e){}</script>
+<p id="notice" class="notice" hidden></p>
+<a class="ram-bar" href="#ramadan"><b data-ramdays></b><span>الباكجات من <span data-price="ram-mini"></span> شيكل</span></a>
+<header class="top">
+  <a class="brand" href="#home" aria-label="متجر نقاء، الصفحة الرئيسية"><img src="img/logo.webp" width="52" height="52" alt=""><span>متجر نقاء</span></a>
+  <nav aria-label="أقسام الموقع">
+    <a href="#shop">التوزيعات</a><a href="#ramadan">رمضان</a><a href="#packs">الباكجات</a><a href="#calc"><span class="wd">احسبي </span>الكلفة</a><a href="#how">كيف أطلب</a>
+  </nav>
+  <button id="open-cart" class="cartbtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.200zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span>السلة</span><b id="cart-count" hidden>0</b></button>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="hero-text">
+    <h1>توزيعات مناسبتك، جاهزة للتقديم</h1>
+    <p>بنصممها وبنطبعها وبنركّب عليها الشوكولاتة أو الهدية، وبتوصلكم مرتبة لأي مكان في قطاع غزة. إنتِ اختاري الشكل والكمية، والأسماء بتكتبيها مع الطلب.</p>
+    <p class="cta"><a class="btn" href="#shop">شوفي التوزيعات</a><a class="btn ghost" href="#ramadan">باكجات رمضان</a></p>
+  </div>
+  <div class="hero-pic" id="box" role="group" aria-label="علبة مفتوحة فيها من توزيعاتنا، اكبسي على أي وحدة">
+    <div class="bx"><picture><source media="(max-width:720px)" srcset="img/box/open-m.webp"><img src="img/box/open.webp" width="1440" height="1104" alt=""></picture><div class="bx-in"></div><i class="pr" style="left:11%;top:13%"></i><i class="pr" style="left:90%;top:17%"></i><i class="pr" style="left:91%;top:84%"></i><i class="pr" style="left:45%;top:11%"></i><i class="pr" style="left:8%;top:88%"></i><i class="pr" style="left:93%;top:46%"></i></div>
+    <p class="bx-cap"><span><b></b><span class="price"></span></span><button class="btn" type="button">اطلبيها</button></p>
+  </div>
+</section>
+
+<section class="shop" id="shop" aria-labelledby="shop-title">
+  <h2 id="shop-title">شو مناسبتك؟</h2>
+  <div class="soon-new" id="soon" hidden>
+    <div><h2>التوزيعات الجديدة بالطريق</h2><p>عم نصوّر ونجهّز التشكيلة الجديدة. إذا مناسبتك قريبة، احكي معنا وبنرتّبها سوا.</p></div>
+    <a class="btn" href="https://wa.me/972599919619">راسلينا على واتساب</a>
+  </div>
+  <div class="occ" id="occ" role="group" aria-label="المناسبة"></div>
+  <div class="tools">
+    <div class="chips" id="kind" role="group" aria-label="نوع التوزيعة"></div>
+    <label class="sort"><span class="vh">الترتيب</span><select id="sort"><option value="">المقترح أولًا</option><option value="up">الأرخص أولًا</option><option value="down">الأغلى أولًا</option></select></label>
+    <label class="find"><span class="vh">ابحثي عن توزيعة</span><input id="q" type="search" placeholder="ابحثي: ميرسي، حنة"></label>
+  </div>
+  <p id="found" class="found" role="status"></p>
+  <p id="favshare" class="favshare" hidden></p>
+  <ul class="grid" id="grid"></ul>
+  <button id="more" class="btn ghost" type="button" hidden>عرض باقي التوزيعات</button>
+</section>
+
+<section class="ram" id="ramadan" aria-labelledby="ram-title">
+  <canvas id="ram-flags" aria-hidden="true"></canvas>
+  <header class="ram-head"><h2 id="ram-title">باكجات رمضان</h2><p>باكجات جاهزة وبتزبط لكل بيت. اختاري اللون والحجم بس.</p><p class="ram-days" data-ramdays></p></header>
+
+  <article class="rp" id="layali" data-fam="lay" aria-labelledby="ly-title">
+    <div class="rp-pic">
+      <div class="rp-live ly-pic"><canvas id="ly-cv" role="img" aria-label="ستاند أدعية رمضان، اسحبي عليه حتى يلف"></canvas></div>
+      <img class="rp-all" data-all alt="" width="900" height="900" loading="lazy" hidden>
+      <div class="seg2" role="group" aria-label="طريقة العرض"><button type="button" data-look="live" aria-pressed="true">لفّي الستاند</button><button type="button" data-look="all" aria-pressed="false">كل القطع</button></div>
+    </div>
+    <div class="rp-txt">
+      <h3 id="ly-title">ثلاثون ليلة</h3>
+      <p>ستاند بطبقات ورق ومدينة منوّرة، وكرت دعاء لكل ليلة من رمضان. القمر على الكرت بيكبر وبيصغر مع قمر السما.</p>
+      <div data-form></div>
+    </div>
+    <div class="ly-nights"><ol class="ly-moons" id="ly-moons" aria-label="اختاري ليلة"></ol><p class="ly-now" id="ly-now" aria-live="off"></p></div>
+  </article>
+
+  <article class="rp flip" data-fam="ram" aria-labelledby="rm-title">
+    <div class="rp-pic">
+      <div class="rp-live ram-pic"><i class="ram-glow" aria-hidden="true"></i><canvas id="ram-cv" role="img" aria-label="فانوس ورق مجسم، اسحبي عليه حتى يلف"></canvas><button id="ram-lit" type="button">طفّي الضو</button></div>
+      <img class="rp-all" data-all alt="" width="900" height="900" loading="lazy" hidden>
+      <div class="seg2" role="group" aria-label="طريقة العرض"><button type="button" data-look="live" aria-pressed="true">لفّي الفانوس</button><button type="button" data-look="all" aria-pressed="false">كل القطع</button></div>
+    </div>
+    <div class="rp-txt">
+      <h3 id="rm-title">رمضان ببيتنا</h3>
+      <p>فانوس وزينة ولوحة صيام للأولاد وظروف عيدية، كلها بلون واحد هادي.</p>
+      <div data-form></div>
+    </div>
+  </article>
+
+  <div class="rp-mini" id="ram-more"></div>
+  <p class="ram-note">الأدعية من القرآن والسنة ومصدر كل دعاء مكتوب على كرته. ترتيبها على الأيام من اختيارنا، ومش أدعية مخصصة لأيام معينة. الفانوس مفتوح من تحت لضو ليد بس، بدون شمع، والضو مش ضمن الباكج.</p>
+</section>
+
+<section class="packs" id="packs">
+  <h2>الباكجات والعروض</h2>
+  <p class="lead">كل باكج بيوصلك كامل وجاهز.</p>
+  <div id="packlist" class="packlist"></div>
+</section>
+
+<section class="calc" id="calc" aria-labelledby="calc-title">
+  <div class="c-in">
+    <div class="c-ask">
+      <h2 id="calc-title">كم ضيف عندك؟</h2>
+      <p class="c-num"><output id="calc-out" for="calc-n">50</output> <span>ضيف</span></p>
+      <label class="vh" for="calc-n">عدد الضيوف</label><input id="calc-n" type="range" min="10" max="200" step="5" value="50">
+      <div class="c-row"><label>المناسبة<select id="calc-occ"></select></label><label>ميزانيتك (شيكل)<input id="calc-b" type="number" inputmode="numeric" min="0" max="20000" step="10" value="300"></label></div>
+    </div>
+    <div class="c-res"><p id="calc-msg" role="status"></p><ul id="calc-list"></ul></div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <h2>كيف أطلب</h2>
+  <ol>
+    <li><b>السلة</b>اختاري من التوزيعات الجاهزة وحددي كمية كل وحدة.</li>
+    <li><b>بيانات الاستلام</b>اسمك ورقم جوالك وعنوانك، ومتى بدك تستلمي. الحجز قبل المناسبة بـ3 أيام على الأقل.</li>
+    <li><b>أسماء المناسبة</b>اسم العريس والعروس والتاريخ، وبأي لغة بدك الأسماء، وأي ملاحظة على الطباعة.</li>
+    <li class="after"><b>وبعد ما يوصلنا طلبك</b>بنأكده معك على واتساب، وبتدفعي العربون بال باي أو جوال باي، وبنبدأ التجهيز.</li>
+  </ol>
+  <div class="ship">
+    <div><h3>أسعار التوصيل</h3><ul id="zones"></ul></div>
+    <div><h3>نقطة الاستلام</h3><p>خانيونس، شارع البحر، مقابل مسجد بلال، محلات بريسك أبو جراد.</p></div>
+    <div><h3>أسئلة بتوصلنا كثير</h3>
+      <details><summary>على شو بتطبعوا؟</summary><p>ورق فوتو مقوّى أو ورق كودس مقاوم للمية. ما بنشتغل على ورق سكتش.</p></details>
+      <details data-needs="card-only"><summary>بقدر آخذ الكرت بدون التوزيعة؟</summary><p>أكيد، الكرت لحاله بـ<span data-price="card-only"></span> شيكل.</p></details>
+      <details><summary>بدي إشي مش موجود عندكم؟</summary><p>راسلينا على <a href="https://wa.me/972599919619">واتساب</a> وبنحكي فيه.</p></details>
+      <details><summary>بشوف التصميم قبل الطباعة؟</summary><p>أيوه، بنبعتلك صورة على واتساب حتى تتأكدي من الأسماء والتاريخ قبل ما نطبع.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <img src="img/logo.webp" width="84" height="84" alt="شعار متجر نقاء" loading="lazy">
+  <p>توزيعات أفراح ومواليد وتخرج وأعياد. خانيونس، غزة.</p>
+  <p class="links"><a href="https://wa.me/972599919619">واتساب <bdi dir="ltr">0599 919 619</bdi></a><a href="https://www.instagram.com/purity.store2021/">إنستغرام <bdi dir="ltr">@purity.store2021</bdi></a></p>
+  <button id="again" type="button">فكّي الشريطة مرة ثانية</button>
+</footer>
+
+<dialog id="item" aria-labelledby="i-title"></dialog>
+<dialog id="cart" class="side" aria-labelledby="k-title"></dialog>
+<button id="tray" type="button" hidden><span class="t-items" aria-hidden="true"></span><span class="t-txt"></span></button>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/show.js"></script>
+<script src="js/app.js"></script>
+<script src="js/magic.js"></script>
+<script src="js/fly.js"></script>
+</body>
+</html>
