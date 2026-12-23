@@ -35,7 +35,7 @@
     <rect id="b-k" x="-27" y="-28" width="54" height="58" rx="17" style="fill:var(--r2)"/></svg>
   <button id="g-open" class="btn" type="button">فكّي الشريطة</button><button id="g-skip" type="button">ادخلي على المتجر مباشرة</button>
 </div>
-<script>try{var R=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!R&&!localStorage.getItem('px-gift')){document.getElementById('gift').hidden=false;document.documentElement.classList.add('lock')}localStorage.removeItem('px-dye')}catch(e){}</script>
+<script>try{var R=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!R&&!/^#pay-/.test(location.hash)&&!localStorage.getItem('px-gift')){document.getElementById('gift').hidden=false;document.documentElement.classList.add('lock')}localStorage.removeItem('px-dye')}catch(e){}</script>
 <p id="notice" class="notice" hidden></p>
 <a class="ram-bar" href="#ramadan"><b data-ramdays></b><span>الباكجات من <span data-price="ram-mini"></span> شيكل</span></a>
 <header class="top">
@@ -136,7 +136,7 @@
     <li><b>السلة</b>اختاري من التوزيعات الجاهزة وحددي كمية كل وحدة.</li>
     <li><b>بيانات الاستلام</b>اسمك ورقم جوالك وعنوانك، ومتى بدك تستلمي. الحجز قبل المناسبة بـ3 أيام على الأقل.</li>
     <li><b>أسماء المناسبة</b>اسم العريس والعروس والتاريخ، وبأي لغة بدك الأسماء، وأي ملاحظة على الطباعة.</li>
-    <li class="after"><b>وبعد ما يوصلنا طلبك</b>بنأكده معك على واتساب، وبتدفعي العربون بال باي أو جوال باي، وبنبدأ التجهيز.</li>
+    <li class="after"><b>وبعد ما يوصلنا طلبك</b>بتحوّلي المبلغ بال باي أو جوال باي، وبترفعي صورة الإشعار بالموقع أو بتبعتيها على واتساب. بنتأكد إنه وصل، وبنبدأ التجهيز.</li>
   </ol>
   <div class="ship">
     <div><h3>أسعار التوصيل</h3><ul id="zones"></ul></div>
