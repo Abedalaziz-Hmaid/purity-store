@@ -74,3 +74,4 @@ img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 .acc button{flex:none;min-height:44px;padding:4px 12px;border:0;border-radius:12px;background:var(--blush);color:var(--pink-d);font-weight:700}
 .payf #y-a{margin-top:8px}.kin .chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-weight:400;cursor:pointer}.chk input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--pink)}
 .payf .btn{width:100%}.tot>.all:first-child{border-top:0;padding-top:0}.acc small{white-space:nowrap}
+.l-n b .pno{display:inline-block;margin-inline-start:4px}.notice a{color:inherit;font-weight:800}

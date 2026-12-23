@@ -303,8 +303,14 @@ function waText(b, id) {
 }
 const waLink = t => `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}`;
 const clear = () => { state.cart = []; state.uid = null; state.event = {}; sure = false; step = 1; store.set('uid', null); store.set('event', {}); saveCart(); };
+const OPENED = Date.now();
+async function freshCfg() {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
+  try { const m = await (await fetch(`js/config.js?t=${Date.now()}`, { cache: 'no-store', signal: ac.signal })).text(), v = k => new RegExp(k + ": '([^']*)'").exec(m)?.[1]; if (v('endpoint')) cfg.endpoint = v('endpoint'); return v('build') || ''; } catch { return ''; } finally { clearTimeout(t); }
+}
 async function send(d) {
   const b = { ...state.buyer, phone: phoneOf(state.buyer.phone), pay: state.buyer.pay || 'بال باي' }, btn = $('button[type=submit]', d), err = $('.err', d), X = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button>`;
+  btn.disabled = true; btn.textContent = 'بنسجّل طلبك…'; await freshCfg();
   if (!cfg.endpoint) { // قبل ربط جوجل: الطلب بينبعت كامل على واتساب
     const f = askNames() && state.event.files.length;
     d.innerHTML = `${X}<div class="kin done"><h2 id="k-title" tabindex="-1">باقي تبعتي الطلب عالواتساب</h2><p>الرسالة جاهزة وفيها كل التفاصيل. الطلب ما بيوصلنا إلا لما تبعتيها.</p>${f ? '<p class="hint">والصور ابعتيها بعد الرسالة بنفس المحادثة.</p>' : ''}<a class="btn" href="${esc(waLink(waText(b)))}" target="_blank" rel="noopener">ابعتي الطلب على واتساب</a><div class="msg">${esc(waText(b)).replace(/\*([^*\n]+)\*/g, '<b>$1</b>')}</div><button class="btn ghost" type="button" data-edit>ارجعي عدّلي</button><button class="del" type="button" data-new>بعتّه، فضّي السلة</button></div>`;
@@ -399,6 +405,15 @@ async function flush() {
   flushing = false;
 }
 addEventListener('online', flush);
+/* رجعت على الموقع بعد واتساب، أو الصفحة مفتوحة من زمان: منبعت أي طلب معلّق، ومنجيب آخر نسخة */
+let checked = OPENED;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return; flush();
+  if (Date.now() - checked < 3e5 || !cfg.build) return; checked = Date.now();
+  const b = await freshCfg(); if (b && b !== cfg.build && !$('dialog[open]')) location.reload();
+});
+/* نسخة المعاينة: شكلها زي الموقع، بس طلباتها ما بتنزل بالشيت */
+if (!cfg.endpoint) { const p = $('#notice'); p.innerHTML = 'هاي نسخة معاينة، والطلب منها ما بيتسجّل. <a href="https://abedalaziz-hmaid.github.io/purity-store/" target="_blank" rel="noopener">افتح الموقع الحقيقي</a>'; p.hidden = false; }
 $('#open-cart').addEventListener('click', openCart);
 window.PX = Object.assign(window.PX || {}, {
   open: openItem, cart: openCart, url, item: id => { const p = byId(id); return p && p.on !== false && { n: p.n, price: priceOf(p) }; },
