@@ -86,3 +86,4 @@ img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 @media(max-width:720px){.it-sq{grid-template-columns:1fr}.it-sq .i-pic{position:relative;top:0}}
 .it-sq{background:var(--blush)}.it-sq form{background:#fff}
 @media(max-width:720px){.top nav a{padding-inline:3px;font-size:15.500px}}
+#photo-kind[hidden]{display:none}

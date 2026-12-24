@@ -81,7 +81,7 @@ const cardOf = p => { const tag = p.tint ? `${cat.tints.length} ألوان` : p.
 /* باكجات التصوير: فلتر حسب المناسبة، والإضافات (شريحة أو ورقة زيادة) تحت لحالها */
 function photo_() {
   const L = shots().filter(p => !p.x), T = [...new Set(L.map(p => p.tag).filter(Boolean))]; if (!T.includes(state.shot)) state.shot = '';
-  $('#photo-kind').innerHTML = [['', 'الكل'], ...T.map(t => [t, t])].map(([k, t]) => `<button type="button" data-shot="${esc(k)}" aria-pressed="${state.shot === k}">${esc(t)}</button>`).join('');
+  $('#photo-kind').hidden = T.length < 2; $('#photo-kind').innerHTML = [['', 'الكل'], ...T.map(t => [t, t])].map(([k, t]) => `<button type="button" data-shot="${esc(k)}" aria-pressed="${state.shot === k}">${esc(t)}</button>`).join('');
   $('#photo-grid').innerHTML = L.filter(p => !state.shot || p.tag === state.shot).map(cardOf).join('');
   const X = shots().filter(p => p.x); $('#photo-more').hidden = !X.length; $('#photo-more').innerHTML = `<h3>بدك تزيدي على باكجك؟</h3>${X.map(p => `<button type="button" data-item="${p.id}"><b>${esc(p.n)}${noOf(p)}</b><span>${esc(p.d)}</span><em>${priceOf(p)}</em></button>`).join('')}`;
 }
