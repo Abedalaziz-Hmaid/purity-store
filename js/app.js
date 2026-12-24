@@ -78,11 +78,51 @@ const list = () => (state.kind === 'fav' || state.q ? [...cat.products, ...shots
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.500C5 15 1.500 11.500 1.500 7 1.500 2.500 7.500 0 12 5c4.500-5 10.500-2.500 10.500 2 0 4.500-3.500 8-10.500 13.500z"/></svg>';
 const priceOf = p => p.p > 0 ? `${nis(p.p)}${p.old > p.p ? ` <s>${p.old}</s>` : ''}` : 'السعر حسب الطلب';
 const cardOf = p => { const tag = p.tint ? `${cat.tints.length} ألوان` : p.k === 'ready' ? 'جاهزة' : p.tag || ''; return `<li><button type="button" data-item="${p.id}"><div class="ph"><img${p.tint ? ` data-pk="${p.id}"` : ''} src="${url(imgOf(p))}" alt="${esc(p.alt || p.n)}" loading="lazy" width="600" height="600">${tag ? `<span class="tagk">${esc(tag)}</span>` : ''}</div><h3>${esc(p.n)}${noOf(p)}</h3><div class="g-buy"><p class="price">${priceOf(p)}</p><span class="go" aria-hidden="true">اطلبي</span></div></button><button type="button" class="fav" data-fav="${p.id}" aria-pressed="${state.fav.includes(p.id)}" aria-label="أضيفي ${esc(p.n)} للمفضلة">${HEART}</button></li>`; };
-/* باكجات التصوير: فلتر حسب المناسبة، والإضافات (شريحة أو ورقة زيادة) تحت لحالها */
+/* باكجات التصوير: كل باكج رزمة صور مطبوعة. السحب أو السهم بيرمي الصورة لآخر الرزمة، والكبسة بتفتح الباكج على نفس الصورة */
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), topOf = new Map(); let shotHtml = '';
+const picsOf = p => [imgOf(p), ...(p.imgs || [])];
+const shootOf = (p, i) => {
+  const P = picsOf(p), n = P.length;
+  return `<li class="shoot" data-stk="${p.id}"><div class="stk" role="group" aria-label="صور ${esc(p.n)}"><div class="stk-in">${P.map((x, j) => `<button type="button" class="snap" data-j="${j}" aria-label="افتحي ${esc(p.n)}، صورة ${j + 1}"><img src="${url(x)}" alt="${j ? '' : esc(p.alt || p.n)}" loading="lazy" width="600" height="600" draggable="false"></button>`).join('')}</div>${n > 1 ? `<div class="stk-nav"><button type="button" data-flip="-1" aria-label="الصورة اللي قبل">${ARW}</button><span aria-live="polite"></span><button type="button" data-flip="1" aria-label="الصورة اللي بعد">${ARW}</button></div>` : ''}</div>
+    <div class="sh-t"><h3>${esc(p.n)}${noOf(p)}</h3><p>${esc(p.d)}</p>${p.list?.length ? `<ul class="dots">${p.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="sh-buy"><p class="price">${priceOf(p)}</p><button type="button" class="btn" data-item="${p.id}">اطلبي الباكج</button><button type="button" class="fav" data-fav="${p.id}" aria-pressed="${state.fav.includes(p.id)}" aria-label="أضيفي ${esc(p.n)} للمفضلة">${HEART}</button></div></div></li>`;
+};
+const ARW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function stackUp(li) { // يرتّب الرزمة حسب الصورة اللي فوق
+  const S = $$('.snap', li), n = S.length, c = topOf.get(li.dataset.stk) % n || 0;
+  S.forEach((b, j) => { const k = (j - c + n) % n; b.style.setProperty('--k', k); b.dataset.k = Math.min(k, 3); b.style.zIndex = n - k; b.tabIndex = k ? -1 : 0; b.toggleAttribute('inert', !!k); });
+  const t = $('.stk-nav span', li); if (t) t.textContent = `${c + 1} من ${n}`;
+}
+function flip(li, step, side = 1) {
+  const S = $$('.snap', li), n = S.length, id = li.dataset.stk, c = topOf.get(id) % n || 0; if (n < 2 || li.dataset.busy) return;
+  const go = () => { topOf.set(id, (c + step + n) % n); stackUp(li); }; if (calm.matches) return go();
+  const b = S[step > 0 ? c : (c - 1 + n) % n]; li.dataset.busy = 1; b.style.setProperty('--side', side); b.classList.add('out');
+  setTimeout(() => { go(); b.style.removeProperty('transform'); b.classList.remove('out'); setTimeout(() => delete li.dataset.busy, 160); }, 230);
+}
+{
+  const grid_ = $('#photo-grid'); let g = null, eat = 0;
+  grid_.addEventListener('click', e => {
+    const li = e.target.closest('.shoot'); if (!li) return; const f = e.target.closest('[data-flip]'), b = e.target.closest('.snap');
+    if (f) return flip(li, +f.dataset.flip, -f.dataset.flip); if (b && Date.now() - eat > 350) openItem(li.dataset.stk, 0, null, +b.dataset.j);
+  });
+  grid_.addEventListener('keydown', e => { const li = e.target.closest('.shoot'); if (li && e.target.closest('.stk') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); const s = e.key === 'ArrowLeft' ? 1 : -1, on = e.target.matches('.snap'); flip(li, s, -s); if (on) setTimeout(() => $('.snap[tabindex="0"]', li)?.focus({ preventScroll: true }), 420); } });
+  grid_.addEventListener('pointerdown', e => { const b = e.target.closest('.snap'); if (!b || e.button || b.dataset.k !== '0' || b.parentNode.children.length < 2) return; g = { b, li: b.closest('.shoot'), x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now(), on: false }; });
+  addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on) { if (Math.hypot(dx, dy) < 8) return; if (Math.abs(dy) > Math.abs(dx)) { g = null; return; } g.on = true; g.b.classList.add('drag'); }
+    g.dx = dx; g.b.style.transform = `translate(${dx}px,${dy * .25}px) rotate(${dx / 22}deg)`;
+  }, { passive: true });
+  const drop = e => {
+    if (!g || e.pointerId !== g.id) return; const { b, li, on, dx = 0, t } = g; g = null; if (!on) return; eat = Date.now(); b.classList.remove('drag');
+    if (e.type === 'pointerup' && (Math.abs(dx) > 70 || Math.abs(dx) > 24 && Date.now() - t < 260)) { b.style.removeProperty('transform'); flip(li, 1, Math.sign(dx)); } else b.style.removeProperty('transform');
+  };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+}
+const openUp = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); openUp.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' }) : null;
 function photo_() {
   const L = shots().filter(p => !p.x), T = [...new Set(L.map(p => p.tag).filter(Boolean))]; if (!T.includes(state.shot)) state.shot = '';
   $('#photo-kind').hidden = T.length < 2; $('#photo-kind').innerHTML = [['', 'الكل'], ...T.map(t => [t, t])].map(([k, t]) => `<button type="button" data-shot="${esc(k)}" aria-pressed="${state.shot === k}">${esc(t)}</button>`).join('');
-  $('#photo-grid').innerHTML = L.filter(p => !state.shot || p.tag === state.shot).map(cardOf).join('');
+  const G = $('#photo-grid'), h = L.filter(p => !state.shot || p.tag === state.shot).map(shootOf).join(''), was = new Set($$('.shoot.on', G).map(x => x.dataset.stk));
+  if (h !== shotHtml) { shotHtml = h; G.innerHTML = h; $$('.shoot', G).forEach(li => { stackUp(li); if (was.has(li.dataset.stk) || !openUp) li.classList.add('on'); else openUp.observe(li); }); }
   const X = shots().filter(p => p.x); $('#photo-more').hidden = !X.length; $('#photo-more').innerHTML = `<h3>بدك تزيدي على باكجك؟</h3>${X.map(p => `<button type="button" data-item="${p.id}"><b>${esc(p.n)}${noOf(p)}</b><span>${esc(p.d)}</span><em>${priceOf(p)}</em></button>`).join('')}`;
 }
 function grid() {
@@ -168,9 +208,9 @@ function addLine(id, n, color, from, say_ = [], ask = '') {
   const p = byId(id), old = state.cart.find(l => l.id === id && l.color === color && String(l.say || '') === String(say_) && (l.ask || '') === ask); if (old) old.qty = Math.min(2000, old.qty + n); else state.cart.push({ key: uid(), id, qty: n, color, ...(say_.length ? { say: say_ } : {}), ...(ask ? { ask } : {}) });
   say('add', { img: imgOf(p, color), from }); saveCart(); PX.flash(old ? `صارت الكمية ${old.qty}` : 'انضافت للسلة');
 }
-function openItem(id, want = 0, line = null) { // line = تعديل سطر موجود بالسلة
+function openItem(id, want = 0, line = null, at = 0) { // line = تعديل سطر موجود بالسلة
   const p = byId(id), dlg = $('#item'), min = p.min || 1, fam = p.tint && famOf(id);
-  dlg.innerHTML = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button><div class="it${p.g ? ' it-sq' : ''}"><div class="i-pic"><img${p.tint ? ` data-pk="${id}"` : ''} src="${url(imgOf(p))}" alt="${esc(p.alt || p.n)}">${p.imgs?.length ? `<div class="i-th" role="group" aria-label="صور المنتج">${[p.img, ...p.imgs].map((x, i) => `<button type="button" data-ph="${x}" aria-pressed="${!i}" aria-label="صورة ${i + 1}"><img src="${url(x)}" alt="" width="64" height="64"></button>`).join('')}</div>` : ''}</div><form novalidate>
+  dlg.innerHTML = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button><div class="it${p.g ? ' it-sq' : ''}"><div class="i-pic"><img${p.tint ? ` data-pk="${id}"` : ''} src="${url(at && p.imgs?.[at - 1] || imgOf(p))}" alt="${esc(p.alt || p.n)}">${p.imgs?.length ? `<div class="i-th" role="group" aria-label="صور المنتج">${[p.img, ...p.imgs].map((x, i) => `<button type="button" data-ph="${x}" aria-pressed="${i === at}" aria-label="صورة ${i + 1}"><img src="${url(x)}" alt="" width="64" height="64"></button>`).join('')}</div>` : ''}</div><form novalidate>
     <h2 id="i-title">${esc(p.n)}</h2>${p.no ? `<p class="hint">رقم المنتج:${noOf(p)}</p>` : ''}<p class="price">${priceOf(p)}${p.p > 0 && min >= 5 ? ' للحبة' : ''}</p><p class="hint">${esc(p.d)}</p>${p.list ? `<ul class="dots">${p.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${p.tint ? `<div><p class="lab">اللون: <b data-tname="${fam}">${tintOf(state.tint[fam])[1]}</b></p><div class="sw" role="group" aria-label="لون الباكج">${swatches(fam)}</div></div>` : ''}
     ${p.phr ? `<fieldset class="phr"><legend>${p.phr > 1 ? `العبارات <span class="hint" data-cnt></span>` : 'شو نكتب عليها؟'}</legend><div class="chips" data-chips></div><div class="phr-in"><input id="i-say" maxlength="70" autocomplete="off" aria-label="عبارة من عندك" placeholder="${p.phr > 1 ? 'أو اكتبي عبارة من عندك' : 'اكتبي العبارة'}"><button type="button" class="btn ghost" data-put>أضيفيها</button></div></fieldset>` : ''}
@@ -305,7 +345,7 @@ function stepNames() {
     <div><p class="lab">لغة الأسماء (اختياري)</p>${chipset('lang', LANG, e.lang)}</div>
     <div><p class="lab">شو بينكتب (اختياري)</p>${chipset('show', SHOW, e.show)}</div>
     <label>ملاحظات على الطباعة (اختياري)<textarea id="e-notes" data-in="notes" rows="3" maxlength="900" placeholder="العبارة، لون الشريطة، أو أي تفصيل. إذا بدك أسماء مختلفة لكل توزيعة اكتبيها هون.">${esc(e.notes)}</textarea></label>
-    <div><label class="pick" for="e-files">${L.some(l => l.id === 'photo-card') ? 'أضيفي صورة كل واحد وهو صغير' : 'أضيفي صورة إذا بدك ياها على الكرت (اختياري)'}</label><input id="e-files" class="vh" type="file" accept="image/*" multiple><div class="thumbs"></div></div>`;
+    <div><label class="pick" for="e-files">${L.some(l => byId(l.id)?.pic) ? 'أضيفي صورتك وإنتِ صغيرة' : 'أضيفي صورة إذا بدك ياها على الكرت (اختياري)'}</label><input id="e-files" class="vh" type="file" accept="image/*" multiple><div class="thumbs"></div></div>`;
 }
 function bindNames(d, f, tot, err) {
   const e = state.event, save = () => { sure = false; err.textContent = ''; store.set('event', e); };

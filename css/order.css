@@ -87,3 +87,21 @@ img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 .it-sq{background:var(--blush)}.it-sq form{background:#fff}
 @media(max-width:720px){.top nav a{padding-inline:3px;font-size:15.500px}}
 #photo-kind[hidden]{display:none}
+/* رزمة الصور: صور مطبوعة بإطار أبيض فوق بعض، بتنفرد أول ما توصليلها */
+.photo{overflow-x:clip}.shoots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 48px;margin-top:14px}
+.shoot{display:grid;gap:22px;align-content:start;min-width:0}.stk{display:grid;gap:14px;justify-items:center}
+.stk-in{position:relative;width:min(100%,430px);aspect-ratio:1;margin-block:18px -8px}
+.snap{position:absolute;inset:0;margin:auto;width:86%;height:86%;padding:10px;border:0;border-radius:5px;background:#fff;box-shadow:0 1px 2px rgba(70,20,45,.18),0 14px 30px -10px rgba(120,30,75,.38);transform:rotate(0);transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .3s;touch-action:pan-y;cursor:grab;will-change:transform}
+.snap img{display:block;width:100%;height:100%;object-fit:cover;border-radius:2px;pointer-events:none;user-select:none}
+.on .snap[data-k="0"]{transform:rotate(-1.6deg)}.on .snap[data-k="1"]{transform:translate(6.5%,-4%) rotate(5.5deg)}.on .snap[data-k="2"]{transform:translate(-7%,-2.500%) rotate(-7.5deg)}.snap[data-k="3"]{opacity:0}.on .snap[data-k="3"]{transform:translate(2%,3%) rotate(2deg)}
+.shoot:nth-child(even).on .snap[data-k="0"]{transform:rotate(1.4deg)}.shoot:nth-child(even).on .snap[data-k="1"]{transform:translate(-6.5%,-4%) rotate(-5.5deg)}.shoot:nth-child(even).on .snap[data-k="2"]{transform:translate(7%,-2.500%) rotate(7deg)}
+.shoot .snap.out{transform:translate(calc(var(--side,1)*112%),-2%) rotate(calc(var(--side,1)*13deg))!important;opacity:1;transition-duration:.23s;transition-timing-function:ease-in}.snap.drag{transition:none;cursor:grabbing}.snap:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.stk-nav{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:17px;font-variant-numeric:tabular-nums}.stk-nav span{min-width:62px;text-align:center}.stk-nav button{width:46px;height:46px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--pink-d)}.stk-nav button:hover{background:var(--blush)}.stk-nav svg{width:24px}.stk-nav [data-flip="1"] svg{transform:scaleX(-1)}
+.sh-t{display:grid;gap:8px;align-content:start}.sh-t h3{font-size:26px}.sh-t>p{color:var(--soft);font-size:18px;line-height:1.5;max-width:46ch}.sh-t .dots{margin-top:2px}.sh-buy{display:flex;align-items:center;gap:14px;margin-top:8px}.sh-buy .price b{font-size:32px}.sh-buy .btn{padding-inline:26px}.sh-buy .fav{position:static!important;flex:none;border:0;background:var(--blush)!important}
+@media(min-width:981px){.shoot:first-child{grid-column:1/-1;grid-template-columns:minmax(0,1.150fr) minmax(0,1fr);align-items:center;gap:56px}.shoot:first-child .stk-in{width:min(100%,540px)}.shoot:first-child h3{font-size:36px}.shoot:first-child .sh-t{gap:12px}.shoot:first-child .sh-t>p,.shoot:first-child .dots li{font-size:20px}.shoot:not(:first-child) .sh-t{width:min(100%,430px);margin-inline:auto}}
+@media(hover:hover) and (min-width:981px){.on .stk-in:hover .snap[data-k="1"]{transform:translate(11%,-5%) rotate(9deg)}.on .stk-in:hover .snap[data-k="2"]{transform:translate(-11%,-3%) rotate(-11deg)}.shoot:nth-child(even).on .stk-in:hover .snap[data-k="1"]{transform:translate(-11%,-5%) rotate(-9deg)}.shoot:nth-child(even).on .stk-in:hover .snap[data-k="2"]{transform:translate(11%,-3%) rotate(11deg)}}
+@media(max-width:720px){.shoots{grid-template-columns:1fr;gap:46px}.shoot{gap:12px}.stk-in{margin-block:10px -10px}.stk{gap:6px}.sh-t h3{font-size:24px}.sh-buy .btn{flex:1;padding-inline:14px}}
+@media(prefers-reduced-motion:reduce){.snap{transition:none}}
+/* صفحة الباكج: صور صغيرة تحت الصورة، مش فوق الورق */
+.it-sq .i-pic{aspect-ratio:auto;display:grid;gap:10px;padding-bottom:10px;top:max(0px,calc(50dvh - 285px))}.it-sq .i-pic>img{position:static;aspect-ratio:1;height:auto}.it-sq .i-th{position:static;padding:0 10px;gap:6px}.it-sq .i-th button{width:auto;height:auto;flex:0 1 56px;min-width:0;aspect-ratio:1;border-width:2.500px;border-radius:9px;box-shadow:none}
+@media(max-width:720px){.it-sq .i-pic{top:0;padding-bottom:12px}}
