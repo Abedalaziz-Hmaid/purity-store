@@ -47,16 +47,23 @@ function drawBow(t) {
 }
 function follow() { if (gy === null) return; pull += (want - pull) * .36; drawBow(pull); requestAnimationFrame(follow); } // القماش بيلحق الإصبع بنعومة
 function spring(to, done) { const s = pull, t0 = performance.now(), D = to ? 260 + 460 * (1 - s) : 420; const f = n => { const k = clamp((n - t0) / D, 0, 1); pull = s + (to - s) * (to ? k * k * (1.8 - .8 * k) : 1 - Math.pow(1 - k, 3)); drawBow(pull); k < 1 ? requestAnimationFrame(f) : done?.(); }; requestAnimationFrame(f); }
+// القماش والورقة المتحركين (silk.js). إذا الجهاز ما بيدعمهم بتضل الفتحة البسيطة من الستايل
+let silk = null, turn = 0;
+function dress() {
+  const my = ++turn; if (calm || !window.Silk) return;
+  Silk.make({ back: $('#wrap'), front: $('#silk'), blush: css('--blush'), img: 'img/bow/', lost() { if (my !== turn) return; const mid = silk?.on; undress(); if (mid) shut(true); } }).then(s => { if (my !== turn || opened) return s.stop(); silk = s; gift.classList.add('gl'); }).catch(() => { /* بدون WebGL */ });
+}
+function undress() { turn++; silk?.stop(); silk = null; for (const id of ['#wrap', '#silk']) { const c = $(id), n = c.cloneNode(); c.replaceWith(n); } gift.classList.remove('gl'); }
 function untie() {
   if (opened) return; opened = true; gy = null; clearTimeout(hintT); buzz(20);
+  const pop = () => { const s = innerWidth < 720; burst(s ? 46 : 90, innerWidth / 2, innerHeight * .45, s ? .9 : 1.5); buzz([15, 40, 15]); };
   spring(1, () => {
-    gift.classList.add('untied');
-    setTimeout(() => { gift.classList.add('open'); burst(innerWidth < 720 ? 46 : 90, innerWidth / 2, innerHeight * .45, innerWidth < 720 ? .9 : 1.500); buzz([15, 40, 15]); }, 520);
-    setTimeout(() => shut(true), 2050);
+    if (silk) { gift.classList.add('loose'); setTimeout(pop, 780); silk.run(() => shut(true)); return; }
+    gift.classList.add('untied'); setTimeout(() => { gift.classList.add('open'); pop(); }, calm ? 0 : 520); setTimeout(() => shut(true), calm ? 200 : 1900);
   });
 }
-function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; snaps = []; root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(done === true), 500); }
-function wrap() { gift.classList.remove('untied', 'open'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = want = 0; shown = -1; bow.classList.remove('on'); bc.clearRect(0, 0, bow.width, bow.height); load(); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
+function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; snaps = []; undress(); root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(done === true), 500); }
+function wrap() { gift.classList.remove('untied', 'open', 'loose'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = want = 0; shown = -1; bow.classList.remove('on'); bc.clearRect(0, 0, bow.width, bow.height); load(); dress(); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
 gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('button')) return; gy = e.clientY; want = pull; gift.setPointerCapture(e.pointerId); requestAnimationFrame(follow); });
 gift.addEventListener('pointermove', e => { if (gy === null) return; want = clamp((e.clientY - gy) / 190, 0, 1); if (want > .72) untie(); });
 const drop = e => { if (gy === null) return; const tap = Math.abs(e.clientY - gy) < 6; gy = null; tap ? untie() : spring(0); };

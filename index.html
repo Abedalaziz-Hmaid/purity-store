@@ -19,17 +19,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.webp">
 <link rel="preload" href="fonts/zain-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=2612251536">
-<link rel="stylesheet" href="css/magic.css?v=2612251536">
-<link rel="stylesheet" href="css/order.css?v=2612251536">
-<link rel="stylesheet" href="css/ramadan.css?v=2612251536">
+<link rel="stylesheet" href="css/style.css?v=2612251830">
+<link rel="stylesheet" href="css/magic.css?v=2612251830">
+<link rel="stylesheet" href="css/order.css?v=2612251830">
+<link rel="stylesheet" href="css/ramadan.css?v=2612251830">
 </head>
 <body>
 <div id="gift" hidden>
-  <i class="flap t"></i><i class="flap b"></i><i class="flap r"></i><i class="flap l"></i>
-  <i class="band v"></i><i class="band h"></i>
+  <i class="sheet"></i><i class="band v"></i><i class="band h"></i><canvas id="wrap" aria-hidden="true"></canvas>
   <div class="gtag"><img src="img/logo.webp" width="92" height="92" alt=""><b>فرحتكم بتبدأ من هون</b><span>اسحبي الشريطة لتحت</span></div>
-  <canvas id="bow" width="720" height="982" aria-hidden="true"></canvas>
+  <canvas id="bow" width="720" height="982" aria-hidden="true"></canvas><canvas id="silk" aria-hidden="true"></canvas>
   <button id="g-open" class="btn" type="button">فكّي الشريطة</button><button id="g-skip" type="button">ادخلي على المتجر مباشرة</button>
 </div>
 <script>try{var R=matchMedia('(prefers-reduced-motion:reduce)').matches;var G=location.hash==='#gift';if(G||!R&&!/^#pay-/.test(location.hash)&&!localStorage.getItem('px-gift')){document.getElementById('gift').hidden=false;document.documentElement.classList.add('lock')}localStorage.removeItem('px-dye')}catch(e){}</script>
@@ -169,11 +168,12 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2612251536"></script>
-<script src="js/catalog.js?v=2612251536"></script>
-<script src="js/show.js?v=2612251536"></script>
-<script src="js/app.js?v=2612251536"></script>
-<script src="js/magic.js?v=2612251536"></script>
-<script src="js/fly.js?v=2612251536"></script>
+<script src="js/config.js?v=2612251830"></script>
+<script src="js/catalog.js?v=2612251830"></script>
+<script src="js/show.js?v=2612251830"></script>
+<script src="js/app.js?v=2612251830"></script>
+<script src="js/silk.js?v=2612251830"></script>
+<script src="js/magic.js?v=2612251830"></script>
+<script src="js/fly.js?v=2612251830"></script>
 </body>
 </html>
