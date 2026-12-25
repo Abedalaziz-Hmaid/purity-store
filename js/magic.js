@@ -32,17 +32,21 @@ function fall() {
 }
 
 /* ---------- الهدية: اسحبي الشريطة ---------- */
-const gift = $('#gift'); let pull = 0, gy = null, opened = true, hintT = 0;
-function drawBow(t) {
-  const k = 1 - t * .82, y = t * 215;
-  for (const [id, d] of [['l', -1], ['r', 1]]) {
-    $('#b-' + id).setAttribute('d', `M0 0C${d * 40 * k}-${96 * k} ${d * 176 * k}-${122 * k} ${d * 192 * k}-${44 * k}S${d * 88 * k} ${62 * k} 0 12Z`);
-    $('#b-i' + id).setAttribute('d', `M${d * 26 * k}-${14 * k}C${d * 66 * k}-${58 * k} ${d * 126 * k}-${74 * k} ${d * 150 * k}-${42 * k}`);
-    $('#b-t' + id).setAttribute('d', `M0 8C${d * 24} ${50 + y * .2} ${d * (58 - t * 26)} ${70 + y * .4} ${d * (74 - t * 42)} ${128 + y}`);
-  }
-  $('#b-k').setAttribute('transform', `scale(${1 - t * .55})`);
+// الفيونكة ستان مصوّرة لقطة لقطة وهي بتنفك (img/bow)؛ السحبة بتختار اللقطة. AT = مكان كل لقطة من 0 (مربوطة) لـ 1 (مفكوكة)
+const gift = $('#gift'), bow = $('#bow'), bc = bow.getContext('2d'), AT = [0, 1, 2, 3, 4, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12, 13, 14].map(v => v / 14);
+let pull = 0, want = 0, gy = null, opened = true, hintT = 0, snaps = [], shown = -1, ext = 'avif';
+function load() {
+  const S = snaps = AT.map(() => null);
+  const get = i => { const im = new Image(); im.src = `img/bow/${i}.${ext}`; return im.decode().then(() => { S[i] = im; if (snaps === S) drawBow(pull); }); }, some = a => Promise.all(a.map(i => get(i).catch(() => { /* بتضل أقرب لقطة نزلت */ })));
+  // الأولى قبل الكل، وبعدين لقطات متباعدة حتى تشتغل الحركة ع النت الضعيف قبل ما يكملوا. جوال قديم ما بيفتح avif؟ webp
+  get(0).catch(() => { ext = 'webp'; return some([0]); }).then(() => some([20, 9, 15, 4, 12, 6])).then(() => some([2, 7, 10, 13, 17, 1, 3, 5, 8, 11, 14, 16, 18, 19]));
 }
-function spring(to, done) { const s = pull, t0 = performance.now(), D = to ? 260 : 420; const f = n => { const k = clamp((n - t0) / D, 0, 1); pull = s + (to - s) * (to ? k * k : 1 - Math.pow(1 - k, 3)); drawBow(pull); k < 1 ? requestAnimationFrame(f) : done?.(); }; requestAnimationFrame(f); }
+function drawBow(t) {
+  let k = -1; for (let i = 0; i < AT.length; i++) if (snaps[i] && (k < 0 || Math.abs(AT[i] - t) < Math.abs(AT[k] - t))) k = i;
+  if (k < 0 || k === shown) return; shown = k; bow.classList.add('on'); bc.globalCompositeOperation = 'copy'; bc.drawImage(snaps[k], 0, 0, bow.width, bow.height);
+}
+function follow() { if (gy === null) return; pull += (want - pull) * .36; drawBow(pull); requestAnimationFrame(follow); } // القماش بيلحق الإصبع بنعومة
+function spring(to, done) { const s = pull, t0 = performance.now(), D = to ? 260 + 460 * (1 - s) : 420; const f = n => { const k = clamp((n - t0) / D, 0, 1); pull = s + (to - s) * (to ? k * k * (1.8 - .8 * k) : 1 - Math.pow(1 - k, 3)); drawBow(pull); k < 1 ? requestAnimationFrame(f) : done?.(); }; requestAnimationFrame(f); }
 function untie() {
   if (opened) return; opened = true; gy = null; clearTimeout(hintT); buzz(20);
   spring(1, () => {
@@ -51,10 +55,10 @@ function untie() {
     setTimeout(() => shut(true), 2050);
   });
 }
-function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(done === true), 500); }
-function wrap() { gift.classList.remove('untied', 'open'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = 0; drawBow(0); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
-gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('button')) return; gy = e.clientY; gift.setPointerCapture(e.pointerId); });
-gift.addEventListener('pointermove', e => { if (gy === null) return; pull = clamp((e.clientY - gy) / 190, 0, 1); drawBow(pull); if (pull > .72) untie(); });
+function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; snaps = []; root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(done === true), 500); }
+function wrap() { gift.classList.remove('untied', 'open'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = want = 0; shown = -1; bow.classList.remove('on'); bc.clearRect(0, 0, bow.width, bow.height); load(); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
+gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('button')) return; gy = e.clientY; want = pull; gift.setPointerCapture(e.pointerId); requestAnimationFrame(follow); });
+gift.addEventListener('pointermove', e => { if (gy === null) return; want = clamp((e.clientY - gy) / 190, 0, 1); if (want > .72) untie(); });
 const drop = e => { if (gy === null) return; const tap = Math.abs(e.clientY - gy) < 6; gy = null; tap ? untie() : spring(0); };
 gift.addEventListener('pointerup', drop); gift.addEventListener('pointercancel', drop);
 $('#g-open').onclick = untie; $('#g-skip').onclick = shut; $('#again').onclick = () => calm ? scrollTo(0, 0) : wrap();

@@ -9,18 +9,21 @@ html.lock{overflow:hidden}
 .flap.r{clip-path:polygon(100% 0,100% 100%,49.700% 50%);transform-origin:100% 50%}.flap.r::after{background:linear-gradient(-90deg,#0000 20%,rgba(120,30,70,.07) 50%)}
 .flap.l{clip-path:polygon(0 0,0 100%,50.300% 50%);transform-origin:0 50%}.flap.l::after{background:linear-gradient(90deg,#0000 20%,rgba(120,30,70,.05) 50%)}
 #gift.open .flap.t{transform:rotateX(112deg)}#gift.open .flap.b{transform:rotateX(-112deg);transition-delay:.08s}#gift.open .flap.r{transform:rotateY(112deg);transition-delay:.16s}#gift.open .flap.l{transform:rotateY(-112deg);transition-delay:.22s}
-.band{position:absolute;background:linear-gradient(90deg,var(--r3),var(--r2) 18%,var(--r1) 45%,var(--r2) 80%,var(--r3));box-shadow:0 0 14px rgba(120,20,70,.22);transition:transform .7s cubic-bezier(.6,0,.8,.4)}
-.band.v{inset-block:0;left:calc(50% - 27px);width:54px}.band.h{inset-inline:0;top:calc(42% - 27px);height:54px;background:linear-gradient(var(--r3),var(--r2) 18%,var(--r1) 45%,var(--r2) 80%,var(--r3))}
+.band{position:absolute;transition:transform .75s cubic-bezier(.6,0,.8,.4)}
+.band.v{inset-block:0;left:calc(50% - 29px);width:58px;background:url(../img/bow/v.webp) 50% 0/100% auto repeat-y,linear-gradient(90deg,var(--r3),var(--r1) 45%,var(--r3));box-shadow:inset 1px 0 1px rgba(255,235,244,.45),inset -2px 0 3px rgba(130,16,72,.28),5px 3px 13px rgba(120,20,70,.26),1px 0 3px rgba(120,20,70,.22)}
+.band.h{inset-inline:0;top:calc(42% - 29px);height:58px;background:url(../img/bow/h.webp) 50% 0/auto 100% repeat-x,linear-gradient(var(--r3),var(--r1) 45%,var(--r3));box-shadow:inset 0 1px 1px rgba(255,235,244,.45),inset 0 -2px 3px rgba(130,16,72,.28),3px 6px 13px rgba(120,20,70,.28),0 1px 3px rgba(120,20,70,.22)}
 #gift.untied .band.v{transform:translateY(110%)}#gift.untied .band.h{transform:translateX(-110%)}
-#bow{position:absolute;left:50%;top:42%;width:min(420px,96vw);transform:translate(-50%,-35.700%);overflow:visible;filter:drop-shadow(0 7px 7px rgba(110,20,60,.25));transition:transform .75s cubic-bezier(.5,0,.9,.5),opacity .3s .45s;pointer-events:none}
-#gift.untied #bow{transform:translate(-50%,75%) rotate(14deg);opacity:0}
+#bow{position:absolute;left:50%;top:42%;width:min(440px,100vw);height:auto;aspect-ratio:720/982;transform:translate(-50%,-26.700%);transform-origin:50% 27%;pointer-events:none}
+#gift:not([hidden]) #bow{background:50% 0/100% 100% no-repeat;background-image:url(../img/bow/0.webp);background-image:image-set(url(../img/bow/0.avif) type('image/avif'),url(../img/bow/0.webp) type('image/webp'))}#gift #bow.on{background:none}
+#gift.untied #bow{animation:drop .8s cubic-bezier(.45,0,.85,.55) forwards}
+@keyframes drop{35%{transform:translate(-52%,-14%) rotate(-7deg)}70%{opacity:1}100%{transform:translate(-44%,78%) rotate(17deg);opacity:0}}
 .gtag{position:absolute;left:50%;top:calc(42% + 84px);width:190px;margin-left:-95px;padding:34px 14px 18px;background:#fff;border-radius:95px 95px 16px 16px;box-shadow:0 12px 26px rgba(110,20,60,.2);display:grid;justify-items:center;gap:2px;text-align:center;transform-origin:50% -60px;animation:sway 3.600s ease-in-out infinite;transition:transform .7s,opacity .4s}
 .gtag img{border-radius:50%}.gtag b{text-wrap:balance;font-size:21px;font-weight:800;line-height:1.2;margin-top:6px}.gtag span{font-size:16px;color:var(--soft)}
 #gift.untied .gtag{opacity:0;animation:none;transform:translateY(120px) rotate(-12deg)}
 @keyframes sway{0%,100%{transform:rotate(-2.500deg)}50%{transform:rotate(2.500deg)}}
 #g-open{position:absolute;left:50%;transform:translateX(-50%);bottom:74px;min-width:210px}#g-skip{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;white-space:nowrap}
 #gift.untied button{opacity:0;pointer-events:none}
-@media(max-height:660px){.gtag img{width:60px;height:60px}.gtag{padding-top:28px}#g-open{bottom:62px}#g-skip{bottom:10px}}
+@media(max-height:660px){.gtag img{width:60px;height:60px}.gtag{padding:24px 14px 12px}.gtag span{display:none}#g-open{bottom:62px}#g-skip{bottom:10px}}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
 #again{border:0;background:none;color:var(--soft);text-decoration:underline;min-height:44px}
 
@@ -44,7 +47,7 @@ body.has-tray footer{padding-bottom:118px}body.has-tray #toast{bottom:96px}
 .drift i{position:absolute;top:-30px;width:var(--s);height:var(--s);border-radius:80% 10% 80% 30%;background:linear-gradient(135deg,#fff,var(--r1));opacity:.6;animation:drift var(--d) linear var(--w) infinite}
 @keyframes drift{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(var(--x)*.5),200px) rotate(100deg)}50%{transform:translate(calc(var(--x)*.1),400px) rotate(190deg)}75%{transform:translate(var(--x),600px) rotate(300deg)}100%{transform:translate(calc(var(--x)*.6),820px) rotate(400deg)}}
 .ph img,.pack>img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}.grid button:hover .ph img{transform:scale(1.060)}
-@media(prefers-reduced-motion:reduce){.band,.flap,#bow{transition:none}}
+@media(prefers-reduced-motion:reduce){.band,.flap{transition:none}#gift.untied #bow{animation:none}}
 
 /* ---- المفضلة والترتيب والكميات ---- */
 .grid li{position:relative}
