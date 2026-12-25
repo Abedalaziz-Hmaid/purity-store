@@ -61,7 +61,7 @@ gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('butt
 gift.addEventListener('pointermove', e => { if (gy === null) return; want = clamp((e.clientY - gy) / 190, 0, 1); if (want > .72) untie(); });
 const drop = e => { if (gy === null) return; const tap = Math.abs(e.clientY - gy) < 6; gy = null; tap ? untie() : spring(0); };
 gift.addEventListener('pointerup', drop); gift.addEventListener('pointercancel', drop);
-$('#g-open').onclick = untie; $('#g-skip').onclick = shut; $('#again').onclick = () => calm ? scrollTo(0, 0) : wrap();
+$('#g-open').onclick = untie; $('#g-skip').onclick = shut; $('#again').onclick = wrap; addEventListener('hashchange', () => { if (location.hash === '#gift' && gift.hidden) wrap(); }); // رابط الموقع#gift بيفتح الهدية كل مرة
 addEventListener('keydown', e => { if (e.key === 'Escape' && !gift.hidden) shut(); });
 if (!gift.hidden) wrap();
 
