@@ -502,6 +502,7 @@ document.addEventListener('visibilitychange', async () => {
 if (!cfg.endpoint) { const p = $('#notice'); p.innerHTML = 'هاي نسخة معاينة، والطلب منها ما بيتسجّل. <a href="https://abedalaziz-hmaid.github.io/purity-store/" target="_blank" rel="noopener">افتح الموقع الحقيقي</a>'; p.hidden = false; }
 $('#open-cart').addEventListener('click', openCart);
 window.PX = Object.assign(window.PX || {}, {
+  kit: { store, uid, toast, post: b => twice(b), ver: () => state.ver || 0 }, // لدفتر الذكرى
   open: openItem, cart: openCart, url, item: id => { const p = byId(id); return p && p.on !== false && { n: p.n, price: priceOf(p) }; },
   flash: toast, tray: () => ({ imgs: state.cart.map(l => info(l).img), count: state.cart.reduce((s, l) => s + l.qty, 0), ...sums({ method: 'pickup' }) })
 });
@@ -526,7 +527,7 @@ function apply(o) {
     p.n = r.name || p.n; if (r.price >= 0) p.p = +r.price; p.old = +r.old || 0; p.on = r.on !== false; if (r.min > 0) p.min = +r.min; if (r.desc) p.d = r.desc; if (p.occ && !p.tint && occOf(r.occ).length) p.occ = occOf(r.occ);
   }
   if (Array.isArray(o.delivery) && o.delivery.length) cat.delivery = o.delivery.map(z => ({ name: String(z.name), price: z.price === null ? null : +z.price }));
-  state.pays = o.v >= 2;
+  state.pays = o.v >= 2; state.ver = o.v || 1;
   const S = state.settings = o.settings || {}, wa = String(S.whatsapp || '').replace(/\D/g, ''); if (wa.length > 8) cfg.whatsapp = wa; if (S.pay_number) cfg.payNumber = String(S.pay_number); if (S.pay_name) cfg.payName = String(S.pay_name);
   $$('a[href^="https://wa.me/9"]').forEach(a => { a.href = 'https://wa.me/' + cfg.whatsapp; const n = $('bdi', a); if (n) n.textContent = cfg.whatsapp.replace(/^97[02](\d{3})(\d{3})(\d{3})$/, '0$1 $2 $3'); });
   const N = $('#notice'); N.textContent = String(S.notice || '').slice(0, 160); N.hidden = !N.textContent;
