@@ -105,3 +105,8 @@ img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 /* صفحة الباكج: صور صغيرة تحت الصورة، مش فوق الورق */
 .it-sq .i-pic{aspect-ratio:auto;display:grid;gap:10px;padding-bottom:10px;top:max(0px,calc(50dvh - 285px))}.it-sq .i-pic>img{position:static;aspect-ratio:1;height:auto}.it-sq .i-th{position:static;padding:0 10px;gap:6px}.it-sq .i-th button{width:auto;height:auto;flex:0 1 56px;min-width:0;aspect-ratio:1;border-width:2.500px;border-radius:9px;box-shadow:none}
 @media(max-width:720px){.it-sq .i-pic{top:0;padding-bottom:12px}}
+/* باكج صوره بالطول (توديع العزوبية): الإطار 5:6 حتى ما ينقص من الصورة إشي */
+.tall .stk-in{aspect-ratio:5/6;width:min(100%,400px)}.tall .snap{height:88%;width:88%}#packlist .stk-nav button:hover{background:#fff}
+.it-tall .i-pic>img{aspect-ratio:5/6}.it-tall .i-pic{top:max(0px,calc(50dvh - 340px))}.it-tall .i-th{justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}.it-sq.it-tall .i-th button{flex:0 0 54px}
+@media(min-width:981px){.tall:first-child .stk-in{width:min(100%,470px)}}
+@media(max-width:720px){.it-tall .i-pic{top:0}.it-tall .i-pic>img{width:min(100%,320px);margin-inline:auto}}
