@@ -339,7 +339,7 @@ function checkBuyer() {
 let sure = false;
 const chipset = (k, L, v) => `<div class="chips wrap c-${L.length > 4 ? 3 : 2}" role="group">${L.map(([a, t]) => `<button type="button" data-ev="${k}" data-v="${a}" aria-pressed="${v === a}">${t}</button>`).join('')}</div>`;
 function stepNames() {
-  const e = state.event = { lang: '', show: '', files: [], ...state.event }, t = e.type ||= guess(), [, A, B] = EV[t], L = state.cart.filter(l => isNamed(byId(l.id))), x = EX[t], en = e.lang === 'en', two = e.lang === 'both';
+  const e = state.event = { lang: '', show: '', files: [], ...state.event }, t = e.type ||= guess(), [, A, B] = EV[t], L = state.cart.filter(l => isNamed(byId(l.id))), x = EX[t], en = e.lang === 'en', two = e.lang === 'both', pc = L.map(l => byId(l.id).pic).filter(Boolean);
   const inp = (id, lab, k, ex, ltr) => `<label>${lab}<input id="${id}" data-in="${k}" maxlength="40" dir="${ltr ? 'ltr' : 'auto'}" placeholder="${ex ? (ltr ? EXL[ex] : ex) : ''}" value="${esc(e[k])}"></label>`;
   return `<p class="hint">بتنطبع على: ${L.map(l => `${esc(byId(l.id).n)} (${l.qty})`).join('، ')}.</p>
     <div><p class="lab">المناسبة</p>${chipset('type', Object.entries(EV).map(([k, v]) => [k, v[0]]), t)}</div>
@@ -348,7 +348,7 @@ function stepNames() {
     <div><p class="lab">لغة الأسماء (اختياري)</p>${chipset('lang', LANG, e.lang)}</div>
     <div><p class="lab">شو بينكتب (اختياري)</p>${chipset('show', SHOW, e.show)}</div>
     <label>ملاحظات على الطباعة (اختياري)<textarea id="e-notes" data-in="notes" rows="3" maxlength="900" placeholder="العبارة، لون الشريطة، أو أي تفصيل. إذا بدك أسماء مختلفة لكل توزيعة اكتبيها هون.">${esc(e.notes)}</textarea></label>
-    <div><label class="pick" for="e-files">${L.some(l => byId(l.id)?.pic) ? 'أضيفي صورتك وإنتِ صغيرة' : 'أضيفي صورة إذا بدك ياها على الكرت (اختياري)'}</label><input id="e-files" class="vh" type="file" accept="image/*" multiple><div class="thumbs"></div></div>`;
+    <div><label class="pick" for="e-files">${pc.length ? pc.find(x => x !== 1) || 'أضيفي صورتك وإنتِ صغيرة' : 'أضيفي صورة إذا بدك ياها على الكرت (اختياري)'}</label><input id="e-files" class="vh" type="file" accept="image/*" multiple><div class="thumbs"></div></div>`;
 }
 function bindNames(d, f, tot, err) {
   const e = state.event, save = () => { sure = false; err.textContent = ''; store.set('event', e); };
