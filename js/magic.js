@@ -62,7 +62,8 @@ function untie() {
     gift.classList.add('untied'); setTimeout(() => { gift.classList.add('open'); pop(); }, calm ? 0 : 520); setTimeout(() => shut(true), calm ? 200 : 1900);
   });
 }
-function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; snaps = []; undress(); root.classList.remove('lock'); mem.set('px-gift', '1'); setTimeout(() => PX.fly?.wake(done === true), 500); }
+let goTo = /^#(?!gift|pay-)[\w-]+$/.test(location.hash) ? $(location.hash) : null; // رابط لقسم معيّن: بعد الفتح بنروح عليه
+function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; snaps = []; undress(); root.classList.remove('lock'); try { localStorage.setItem('px-gift', Date.now()); sessionStorage.setItem('px-gift', '1'); } catch { /* تصفح خاص */ } if (goTo) { goTo.scrollIntoView({ behavior: 'instant' }); goTo = null; } setTimeout(() => PX.fly?.wake(done === true), 500); }
 function wrap() { gift.classList.remove('untied', 'open', 'loose'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = want = 0; shown = -1; bow.classList.remove('on'); bc.clearRect(0, 0, bow.width, bow.height); load(); dress(); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
 gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('button')) return; gy = e.clientY; want = pull; gift.setPointerCapture(e.pointerId); requestAnimationFrame(follow); });
 gift.addEventListener('pointermove', e => { if (gy === null) return; want = clamp((e.clientY - gy) / 190, 0, 1); if (want > .72) untie(); });
@@ -70,7 +71,7 @@ const drop = e => { if (gy === null) return; const tap = Math.abs(e.clientY - gy
 gift.addEventListener('pointerup', drop); gift.addEventListener('pointercancel', drop);
 $('#g-open').onclick = untie; $('#g-skip').onclick = shut; $('#again').onclick = wrap; addEventListener('hashchange', () => { if (location.hash === '#gift' && gift.hidden) wrap(); }); // رابط الموقع#gift بيفتح الهدية كل مرة
 addEventListener('keydown', e => { if (e.key === 'Escape' && !gift.hidden) shut(); });
-if (!gift.hidden) wrap();
+if (!gift.hidden) wrap(); // الافتتاحية بتطلع كل زيارة جديدة. بنفس التاب ما بتنعاد إلا بعد نص ساعة
 
 /* ---------- علبة التوزيعات: كل كم ثانية وحدة بتنط على الخانة الكبيرة ---------- */
 {

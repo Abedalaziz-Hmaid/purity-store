@@ -19,11 +19,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.webp">
 <link rel="preload" href="fonts/zain-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=2612261456">
-<link rel="stylesheet" href="css/magic.css?v=2612261456">
-<link rel="stylesheet" href="css/order.css?v=2612261456">
-<link rel="stylesheet" href="css/ramadan.css?v=2612261456">
-<link rel="stylesheet" href="css/sign.css?v=2612261456">
+<link rel="stylesheet" href="css/style.css?v=2612261831">
+<link rel="stylesheet" href="css/magic.css?v=2612261831">
+<link rel="stylesheet" href="css/order.css?v=2612261831">
+<link rel="stylesheet" href="css/ramadan.css?v=2612261831">
+<link rel="stylesheet" href="css/sign.css?v=2612261831">
 </head>
 <body>
 <div id="gift" hidden>
@@ -32,7 +32,7 @@
   <canvas id="bow" width="720" height="982" aria-hidden="true"></canvas><canvas id="silk" aria-hidden="true"></canvas>
   <button id="g-open" class="btn" type="button">فكّي الشريطة</button><button id="g-skip" type="button">ادخلي على المتجر مباشرة</button>
 </div>
-<script>try{var R=matchMedia('(prefers-reduced-motion:reduce)').matches;var G=location.hash==='#gift';if(G||!R&&!/^#pay-/.test(location.hash)&&!localStorage.getItem('px-gift')){document.getElementById('gift').hidden=false;document.documentElement.classList.add('lock')}localStorage.removeItem('px-dye')}catch(e){}</script>
+<script>try{var R=matchMedia('(prefers-reduced-motion:reduce)').matches;var G=location.hash==='#gift';if(G||!R&&!/^#pay-/.test(location.hash)&&!(sessionStorage.getItem('px-gift')&&Date.now()-localStorage.getItem('px-gift')<18e5)){document.getElementById('gift').hidden=false;document.documentElement.classList.add('lock')}localStorage.removeItem('px-dye')}catch(e){}</script>
 <p id="notice" class="notice" hidden></p>
 <a class="ram-bar" href="#ramadan"><b data-ramdays></b><span>الباكجات من <span data-price="ram-mini"></span> شيكل</span></a>
 <header class="top">
@@ -180,13 +180,13 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2612261456"></script>
-<script src="js/catalog.js?v=2612261456"></script>
-<script src="js/show.js?v=2612261456"></script>
-<script src="js/app.js?v=2612261456"></script>
-<script src="js/silk.js?v=2612261456"></script>
-<script src="js/magic.js?v=2612261456"></script>
-<script src="js/fly.js?v=2612261456"></script>
-<script src="js/sign.js?v=2612261456"></script>
+<script src="js/config.js?v=2612261831"></script>
+<script src="js/catalog.js?v=2612261831"></script>
+<script src="js/show.js?v=2612261831"></script>
+<script src="js/app.js?v=2612261831"></script>
+<script src="js/silk.js?v=2612261831"></script>
+<script src="js/magic.js?v=2612261831"></script>
+<script src="js/fly.js?v=2612261831"></script>
+<script src="js/sign.js?v=2612261831"></script>
 </body>
 </html>
