@@ -266,6 +266,7 @@ function sums(b) {
   const ship = b.method === 'pickup' || free ? 0 : z ? z.price : undefined;
   return { goods, ship, ask, pending: ask || ship === null, total: goods + (ship || 0) };
 }
+const money = (n, more) => more ? n ? `${n} شيكل + المتبقي` : 'حسب الطلب' : `${n} شيكل`; // more = في سعر لسا ما تحدد
 let step = 1;
 function openCart() { const d = $('#cart'); step = 1; stale(3e4); drawCart(); if (!d.open) d.showModal(); }
 const go = n => { step = n; stale(3e4); drawCart(); $('#cart').scrollTop = 0; $('#k-title').focus({ preventScroll: true }); };
@@ -281,7 +282,7 @@ function drawCart() {
     <div class="nav">${step > 1 ? '<button class="btn ghost" type="button" data-prev>رجوع</button>' : ''}<button class="btn" type="submit">${step === last ? SEND() : step === 1 ? 'كملي الطلب' : 'التالي: أسماء المناسبة'}</button></div>
     ${step === last ? `<p class="hint">${state.pays ? 'بعدها بتطلعلك شاشة الدفع: بتحوّلي هلأ أو بعدين، وبنبدأ التجهيز لما نتأكد إن الحوالة وصلت.' : 'ما بنبدأ التجهيز ولا بتدفعي إشي قبل ما نتواصل معك ونأكد الطلب.'}</p>` : ''}</form>`;
   const f = $('form', d), b = state.buyer, err = $('.err', d);
-  const tot = () => { const s = sums(b), ship = step === 1 ? '' : `<div><span>التوصيل</span><span>${s.ship === undefined ? 'اختاري المنطقة' : s.ship === null ? 'نأكده إلك' : s.ship + ' شيكل'}</span></div>`; $('.tot', d).innerHTML = step === 1 ? `<div class="all"><span>المجموع</span><span>${s.goods} شيكل${s.ask ? ' + المتبقي' : ''}</span></div><small>${s.ask ? 'في منتج سعره حسب الطلب، بنأكده معك على واتساب. ' : ''}التوصيل بينحسب بالخطوة الجاية.</small>` : `<div><span>المنتجات</span><span>${s.goods} شيكل</span></div>${ship}<div class="all"><span>الإجمالي</span><span>${s.total} شيكل${s.pending ? ' + المتبقي' : ''}</span></div>${s.ask ? '<small>في منتج سعره حسب الطلب، بنأكده معك على واتساب.</small>' : ''}`; };
+  const tot = () => { const s = sums(b), ship = step === 1 ? '' : `<div><span>التوصيل</span><span>${s.ship === undefined ? 'اختاري المنطقة' : s.ship === null ? 'نأكده إلك' : s.ship + ' شيكل'}</span></div>`; $('.tot', d).innerHTML = step === 1 ? `<div class="all"><span>المجموع</span><span>${money(s.goods, s.ask)}</span></div><small>${s.ask ? 'في منتج سعره حسب الطلب، بنأكده معك على واتساب. ' : ''}التوصيل بينحسب بالخطوة الجاية.</small>` : `<div><span>المنتجات</span><span>${money(s.goods, s.ask)}</span></div>${ship}<div class="all"><span>الإجمالي</span><span>${s.ask && !s.goods ? 'بنأكده إلك' : money(s.total, s.pending)}</span></div>${s.ask ? '<small>في منتج سعره حسب الطلب، بنأكده معك على واتساب.</small>' : ''}`; };
   const bad = (i, t) => { err.textContent = t; const e = $(i, d); e?.focus(); e?.scrollIntoView({ block: 'center' }); };
   $$('[data-back]', d).forEach(e => e.onclick = () => go(+e.dataset.back)); if ($('[data-prev]', d)) $('[data-prev]', d).onclick = () => go(step - 1);
   [bindCart, bindBuyer, bindNames][step - 1](d, f, tot, err); if (step === last) $$('[name=pay]', f).forEach(e => e.onchange = () => { b.pay = e.value; store.set('buyer', b); });
@@ -371,7 +372,7 @@ function eventOut() {
 function waText(b, id, sum = sums(b)) { // sum = اللي انكتب بالشيت، حتى يكون نفس الرقم بالمكانين
   const n = askNames() && eventOut();
   return ['مرحبا، ' + (id ? `هاد طلبي رقم ${id}` : 'بدي أطلب:'), ...state.cart.map(l => `- ${byId(l.id).no ? byId(l.id).no + ' ' : ''}${info(l).n}\u00a0×\u00a0${l.qty}${sayOf(l).map(t => `\n   ${t}`).join('')}`), '', '*الاستلام*', `الاسم: ${b.name}`, `الجوال: ${b.phone}`, b.method === 'pickup' ? 'استلام من خانيونس' : `العنوان: ${b.zone}، ${b.address}`, `موعد الاستلام: ${longDate(b.date)}`, b.notes ? `ملاحظات الاستلام: ${b.notes}` : null, `الدفع: ${b.pay}`,
-    ...(n ? ['', '*المناسبة*', n.text, n.a ? `${n.la}: ${n.a}` : 'الأسماء ببعتها هون', n.b ? `${n.lb}: ${n.b}` : null, n.date ? `تاريخ المناسبة: ${longDate(state.event.date)}` : null, n.notes ? `ملاحظات الطباعة: ${n.notes}` : null, state.event.files.length ? 'والصور ببعتها هون' : null] : []), '', `*المجموع: ${sum.total} شيكل${sum.pending ? ' + المتبقي' : ''}*`].filter(x => x !== null).join('\n');
+    ...(n ? ['', '*المناسبة*', n.text, n.a ? `${n.la}: ${n.a}` : 'الأسماء ببعتها هون', n.b ? `${n.lb}: ${n.b}` : null, n.date ? `تاريخ المناسبة: ${longDate(state.event.date)}` : null, n.notes ? `ملاحظات الطباعة: ${n.notes}` : null, state.event.files.length ? 'والصور ببعتها هون' : null] : []), '', sum.pending && !sum.goods ? `*السعر: بدي أعرف سعر التوزيعات${sum.total ? `، والتوصيل ${sum.total} شيكل` : ''}*` : `*المجموع: ${sum.total} شيكل${sum.pending ? ' + المتبقي' : ''}*`].filter(x => x !== null).join('\n');
 }
 const waLink = t => `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}`;
 const clear = () => { state.cart = []; state.uid = null; state.event = {}; sure = false; step = 1; store.set('uid', null); store.set('event', {}); saveCart(); };
@@ -396,7 +397,7 @@ setInterval(() => { if (document.visibilityState === 'visible') stale(115e3); },
 async function send(d) {
   const b = { ...state.buyer, phone: phoneOf(state.buyer.phone), pay: state.buyer.pay || 'بال باي' }, btn = $('button[type=submit]', d), err = $('.err', d), X = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button>`;
   const was = sums(b); btn.disabled = true; btn.textContent = 'بنسجّل طلبك…'; await Promise.all([freshCfg(), Date.now() - pulled > 3e4 && Promise.race([pull(), wait(6000)])]);
-  const now = sums(b); if (now.total !== was.total || now.pending !== was.pending) { state.tot?.(); btn.disabled = false; btn.textContent = SEND(); err.textContent = `الأسعار تحدّثت هلأ، والمجموع صار ${now.total} شيكل${now.pending ? ' + المتبقي' : ''} بدل ${was.total}. إذا تمام، اكبسي مرة ثانية.`; err.scrollIntoView({ block: 'center' }); return; }
+  const now = sums(b); if (now.total !== was.total || now.pending !== was.pending) { state.tot?.(); btn.disabled = false; btn.textContent = SEND(); err.textContent = `الأسعار تحدّثت هلأ، والمجموع صار ${money(now.total, now.pending)} بدل ${money(was.total, was.pending)}. إذا تمام، اكبسي مرة ثانية.`; err.scrollIntoView({ block: 'center' }); return; }
   if (!cfg.endpoint) { // قبل ربط جوجل: الطلب بينبعت كامل على واتساب
     const f = askNames() && state.event.files.length;
     d.innerHTML = `${X}<div class="kin done"><h2 id="k-title" tabindex="-1">باقي تبعتي الطلب عالواتساب</h2><p>الرسالة جاهزة وفيها كل التفاصيل. الطلب ما بيوصلنا إلا لما تبعتيها.</p>${f ? '<p class="hint">والصور ابعتيها بعد الرسالة بنفس المحادثة.</p>' : ''}<a class="btn" href="${esc(waLink(waText(b)))}" target="_blank" rel="noopener">ابعتي الطلب على واتساب</a><div class="msg">${esc(waText(b)).replace(/\*([^*\n]+)\*/g, '<b>$1</b>')}</div><button class="btn ghost" type="button" data-edit>ارجعي عدّلي</button><button class="del" type="button" data-new>بعتّه، فضّي السلة</button></div>`;
@@ -409,7 +410,7 @@ async function send(d) {
   const res = await twice(job.body);
   if (!res) await later(job); // النت وقف: الطلب بيكمل عالواتساب، وبينزل بالشيت أول ما يرجع النت
   if (res?.v >= 2) { // شاشة الدفع
-    const o = state.order = { id: String(res.orderId), key: job.uid.slice(0, 8), wa: waText(b, res.orderId, res), wallet: b.pay, pid: uid() }; store.set('order', o);
+    const o = state.order = { id: String(res.orderId), key: job.uid.slice(0, 8), wa: waText(b, res.orderId, res), wallet: b.pay, pid: uid(), ...(res.pending && !res.goods ? { hold: res.total } : {}) }; store.set('order', o); // hold = المجموع قبل ما ينكتب سعر التوزيعات
     say('sent'); clear(); return payView(o, { total: res.total, paid: 0, wait: 0, left: res.total, open: res.pending }, true);
   }
   const wa = waLink(waText(b, res?.orderId, res || undefined));
@@ -433,20 +434,20 @@ async function openPay(id, key) {
   if ($('[data-re]', d)) $('[data-re]', d).onclick = () => openPay(id, key);
 }
 function payView(o, s, fresh) {
-  const d = $('#cart'), X = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button>`, off = s.state === 'ملغي', need = !off && s.left > 0, W = ['بال باي', 'جوال باي'], y = { w: W.includes(o.wallet) ? o.wallet : W[0], all: true, files: [] };
+  const d = $('#cart'), X = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button>`, off = s.state === 'ملغي', hold = !off && !s.paid && !s.wait && (o.hold === s.total || !s.total), need = !off && !hold && s.left > 0, W = ['بال باي', 'جوال باي'], y = { w: W.includes(o.wallet) ? o.wallet : W[0], all: true, files: [] };
   const row = (t, v, c = '') => `<div${c}><span>${t}</span><span>${v} شيكل</span></div>`;
-  const ask = waLink(fresh ? `${o.wa}\n\nبدفع بعدين. رابط تسجيل الحوالة:\n${payUrl(o)}` : `مرحبا، بدي أسأل عن طلبي رقم ${o.id}`);
+  const ask = waLink(fresh ? hold ? o.wa : `${o.wa}\n\nبدفع بعدين. رابط تسجيل الحوالة:\n${payUrl(o)}` : `مرحبا، بدي أسأل عن طلبي رقم ${o.id}`);
   d.innerHTML = `${X}<form class="kin payf" novalidate><h2 id="k-title" tabindex="-1">${fresh ? 'وصلنا طلبك' : 'طلبك عنا'}</h2>
-    <p class="no">طلب رقم ${esc(o.id)}</p>${fresh ? '<p class="hint">حوّلي المبلغ وسجّلي الحوالة هون، أو كملي على واتساب وادفعي بعدين.</p>' : s.state ? `<p class="hint">حالة الطلب: ${esc(s.state)}</p>` : ''}
-    <div class="tot">${s.paid || s.wait ? row('المجموع', s.total) + (s.paid ? row('وصلنا منك', s.paid) : '') + (s.wait ? row('بنفحصه بالمحفظة', s.wait) : '') + row('الباقي', s.left, ' class="all"') : row('المجموع', s.total, ' class="all"')}${s.open ? '<small>في سعر لسا بدنا نأكده معك على واتساب، زي التوصيل لمنطقتك. بتقدري تحوّلي هالمبلغ هلأ أو تستني ردنا.</small>' : ''}</div>
+    <p class="no">طلب رقم ${esc(o.id)}</p>${hold ? '<p class="hint">ابعتي الطلب على واتساب، وبنرد عليك بالسعر قبل ما تدفعي إشي.</p>' : fresh ? '<p class="hint">حوّلي المبلغ وسجّلي الحوالة هون، أو كملي على واتساب وادفعي بعدين.</p>' : s.state ? `<p class="hint">حالة الطلب: ${esc(s.state)}</p>` : ''}
+    <div class="tot">${hold ? `<div><span>سعر التوزيعات</span><span>بنأكده إلك</span></div>${s.total ? row('التوصيل', s.total) : ''}` : s.paid || s.wait ? row('المجموع', s.total) + (s.paid ? row('وصلنا منك', s.paid) : '') + (s.wait ? row('بنفحصه بالمحفظة', s.wait) : '') + row('الباقي', s.left, ' class="all"') : row('المجموع', s.total, ' class="all"')}${s.open && !hold ? '<small>في سعر لسا بدنا نأكده معك على واتساب، زي التوصيل لمنطقتك. بتقدري تحوّلي هالمبلغ هلأ أو تستني ردنا.</small>' : ''}</div>
     ${need ? `<fieldset class="seg"><legend>التحويل على</legend>${W.map(x => `<label><input type="radio" name="w" value="${x}"${x === y.w ? ' checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>
     <div class="acc"><p><bdi dir="ltr"></bdi><small>باسم ${esc(cfg.payName)}</small></p><button type="button" data-copy>انسخي الرقم</button></div>
     <div><p class="lab" id="y-am">كم حوّلتي؟</p><div class="chips wrap" role="group" aria-labelledby="y-am"><button type="button" data-am="1" aria-pressed="true">المبلغ كامل ${s.left}</button><button type="button" data-am="" aria-pressed="false">مبلغ ثاني</button></div><input id="y-a" type="number" inputmode="decimal" min="1" max="${s.left}" aria-label="المبلغ اللي حوّلتيه بالشيكل" placeholder="المبلغ بالشيكل" hidden></div>
     <label>اسم صاحب الحساب اللي حوّلتي منه<input id="y-n" maxlength="80" autocomplete="off" placeholder="زي ما هو بالمحفظة"></label>
     <label>رقم جوال صاحب الحساب<input id="y-p" type="tel" inputmode="tel" maxlength="16" autocomplete="off" dir="ltr" placeholder="059xxxxxxx"></label>
     <div><label class="pick" for="y-f">أضيفي صورة إشعار التحويل</label><input id="y-f" class="vh" type="file" accept="image/*"><div class="thumbs"></div><label class="chk"><input id="y-wa" type="checkbox">ما معي الصورة هلأ، ببعتها على واتساب</label></div>
-    <p class="err" role="alert"></p><button class="btn" type="submit">حوّلت المبلغ، سجّلي الحوالة</button><p class="hint">بنفحص المحفظة، وأول ما نتأكد إن المبلغ وصل بنأكدلك وبنبدأ التجهيز.</p>` : `<p class="soon">${off ? 'هالطلب ملغي. إذا في غلط راسلينا على واتساب.' : s.wait ? 'سجّلنا حوالتك. بنفحص المحفظة وبنأكدلك على واتساب.' : 'وصلنا المبلغ كامل، شكرًا إلك.'}</p>`}
-    <a class="btn ghost" href="${esc(ask)}" target="_blank" rel="noopener">${fresh ? 'بدفع بعدين، كملي على واتساب' : 'راسلينا على واتساب'}</a></form>`;
+    <p class="err" role="alert"></p><button class="btn" type="submit">حوّلت المبلغ، سجّلي الحوالة</button><p class="hint">بنفحص المحفظة، وأول ما نتأكد إن المبلغ وصل بنأكدلك وبنبدأ التجهيز.</p>` : hold ? '' : `<p class="soon">${off ? 'هالطلب ملغي. إذا في غلط راسلينا على واتساب.' : s.wait ? 'سجّلنا حوالتك. بنفحص المحفظة وبنأكدلك على واتساب.' : 'وصلنا المبلغ كامل، شكرًا إلك.'}</p>`}
+    <a class="btn${hold ? '' : ' ghost'}" href="${esc(ask)}" target="_blank" rel="noopener">${hold && fresh ? 'ابعتي الطلب على واتساب' : fresh ? 'بدفع بعدين، كملي على واتساب' : 'راسلينا على واتساب'}</a></form>`;
   d.scrollTop = 0; $('#k-title', d).focus({ preventScroll: true }); if (!need) return;
   const f = $('form', d), err = $('.err', d), num = () => { $('.acc bdi', d).textContent = payTo(y.w); }; num();
   $$('[name=w]', d).forEach(e => e.onchange = () => { y.w = e.value; num(); });
