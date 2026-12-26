@@ -90,7 +90,7 @@ img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 /* رزمة الصور: صور مطبوعة بإطار أبيض فوق بعض، بتنفرد أول ما توصليلها */
 .photo{overflow-x:clip}.shoots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 48px;margin-top:14px}
 .shoot{display:grid;gap:22px;align-content:start;min-width:0}.stk{display:grid;gap:14px;justify-items:center}
-.stk-in{position:relative;width:min(100%,430px);aspect-ratio:1;margin-block:18px -8px}
+.stk-in{position:relative;isolation:isolate;width:min(100%,430px);aspect-ratio:1;margin-block:18px -8px}
 .snap{position:absolute;inset:0;margin:auto;width:86%;height:86%;padding:10px;border:0;border-radius:5px;background:#fff;box-shadow:0 1px 2px rgba(70,20,45,.18),0 14px 30px -10px rgba(120,30,75,.38);transform:rotate(0);transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .3s;touch-action:pan-y;cursor:grab;will-change:transform}
 .snap img{display:block;width:100%;height:100%;object-fit:cover;border-radius:2px;pointer-events:none;user-select:none}
 .on .snap[data-k="0"]{transform:rotate(-1.6deg)}.on .snap[data-k="1"]{transform:translate(6.5%,-4%) rotate(5.5deg)}.on .snap[data-k="2"]{transform:translate(-7%,-2.500%) rotate(-7.5deg)}.snap[data-k="3"]{opacity:0}.on .snap[data-k="3"]{transform:translate(2%,3%) rotate(2deg)}

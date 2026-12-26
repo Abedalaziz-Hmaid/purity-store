@@ -70,7 +70,7 @@ function stock() {
   goods = cat.products.filter(p => p.on !== false); const own = goods.filter(p => !p.tint), has = { calc: own.some(p => p.p > 0), packs: genPacks().length > 0, photo: shots().length > 0 };
   document.body.classList.toggle('no-shop', !own.length); $('#soon').hidden = !!own.length; for (const k in has) { $('#' + k).hidden = !has[k]; $(`.top nav a[href="#${k}"]`).hidden = !has[k]; }
   $$('[data-needs]').forEach(e => { e.hidden = !byId(e.dataset.needs); });
-  const o = $('#calc-occ'), v = o.value; o.innerHTML = cat.occasions.filter(([k]) => own.some(p => p.p > 0 && p.occ.includes(k))).map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); if (v) o.value = v; if (o.selectedIndex < 0) o.selectedIndex = 0;
+  const o = $('#calc-occ'), v = o.value; o.innerHTML = cat.occasions.filter(([k]) => own.some(p => p.p > 0 && p.occ.includes(k))).map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); if (v) o.value = v; if (o.selectedIndex < 0) o.selectedIndex = 0; o.closest('label').style.display = o.options.length < 2 ? 'none' : '';
 }
 const list = () => (state.kind === 'fav' || state.q ? [...cat.products, ...shots()] : cat.products).filter(p => p.on !== false && (state.occ === 'all' || (p.occ || []).includes(state.occ)) && (state.kind === 'all' || (state.kind === 'fav' ? state.fav.includes(p.id) : p.k === state.kind)) &&
   norm(state.q).split(/\s+/).every(w => norm(p.n + ' ' + (p.no || '') + ' ' + p.d + ' ' + (p.tags || '') + ' ' + (p.occ || []).map(o => (cat.occasions.find(x => x[0] === o) || [])[1]).join(' ')).includes(w)))
@@ -520,7 +520,8 @@ $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d 
 
 /* ---------- الأسعار من جوجل شيت (إذا مفعّل) ---------- */
 const draw = () => { stock(); chips(); grid(); packs(); photo_(); zones(); calc(); ramForms(); dispatchEvent(new Event('px:prices')); };
-const occOf = L => (L || []).map(t => cat.occasions.find(([, n]) => n === t || n.includes(t) || t.includes(n))?.[0]).filter(Boolean);
+const SAYS = [['bday', /ميلاد/], ['ram', /رمضان|عيد/], ['henna', /حن[ةه]/], ['grad', /تخر|خريج|توجيهي|نجاح/], ['baby', /مول|بيبي/], ['groom', /(أهل|اهل|أم|ام) العريس/], ['wed', /فرح|أفراح|افراح|خطوب|زفاف|عرس|زواج/]]; // حتى لو انكتبت المناسبة بالشيت بكلمة قريبة
+const occOf = L => [...new Set((L || []).map(t => (cat.occasions.find(([, n]) => n === t.trim()) || SAYS.find(([, r]) => r.test(t)))?.[0]).filter(Boolean))];
 function apply(o) {
   const R = o.products || {};
   if (Object.keys(R).length) for (const p of all) {
