@@ -90,8 +90,8 @@ function love(x, y, kind) {
   const n = Math.max(6, Math.round(F.n * (SM ? .72 : 1))); while (all.length < n) { const b = hatch(all.length, all.length % 3 ? 'bow' : 'fly', true); b.x = x + rnd(-8, 8); b.y = y + scrollY + rnd(-8, 8); b.a = rnd(0, TAU); swarm.push(b); all.push(b); }
   h.L_ = h.L; all.sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy)).forEach((b, i) => { b.mode = 'show'; b.no = i; b.slot = h.L * (1 - (i + .5) / all.length); b.lock = 0; b.on = null; b.hurry = .4; b.loop = 0; b.to = h.F.w ? .66 : .86; b.gone = 0; }); h.team = all; puff(x, y + scrollY); run();
 }
-function showStep(dt) {
-  const h = show; h.t += dt / 60; h.w += dt / 60; const ready = Math.max(0, h.t - .3); h.pen = h.L_ * io(clamp(ready / h.T, 0, 1)); const m = ready - h.T; h.mv = h.F.move(Math.max(0, m) * clamp(m / .4, 0, 1));
+function showStep(sec) { // بالوقت الحقيقي، حتى يكمّل الشكل على الجهاز البطيء كمان
+  const h = show; h.t += sec; h.w += sec; const ready = Math.max(0, h.t - .3); h.pen = h.L_ * io(clamp(ready / h.T, 0, 1)); const m = ready - h.T; h.mv = h.F.move(Math.max(0, m) * clamp(m / .4, 0, 1));
   if (m > (h.kind === 'logo' ? 3.4 : 3)) { if (!h.done) { h.done = 1; } h.tail = h.L_ * io(clamp((m - (h.kind === 'logo' ? 3.4 : 3)) / .8, 0, 1)); for (const b of h.team) if (b.mode === 'show' && h.tail > b.slot) free(b); if (h.tail >= h.L_) { h.team.forEach(b => b.mode === 'show' && free(b)); show = null; } }
 }
 function free(b) { b.to = 1; if (!b.extra) return send(b); b.mode = 'bye'; b.a = Math.atan2(b.y - show.y, b.x - show.x) + rnd(-.5, .5); b.v = 3; b.to = 0; dot(b.x, b.y, rnd(-.5, .5), rnd(-1, 0), rnd(3, 5), 50, 1); }
@@ -178,9 +178,9 @@ function flap(b, dt, up, alert) {
   b.rate += (rate - b.rate) * ease(.09, dt); b.mid += (mid - b.mid) * ease(.07, dt); b.amp += (amp - b.amp) * ease(.07, dt); b.ph += b.rate * TAU * dt / 60; b.z += (Math.min(1, up) - b.z) * ease(.06, dt);
 }
 function beat(n) {
-  raf = 0; if (document.hidden || !swarm.length && !show && !dots.length && !airOn) return; raf = requestAnimationFrame(beat); const dt = clamp((n - last) / 16.67, .1, 2.6); last = n; if ($('dialog[open]')) return; T += dt / 60; if (n - M.t > 60) { M.sp *= Math.pow(.88, dt); M.vx *= .88; M.vy *= .88; }
+  raf = 0; if (document.hidden || !swarm.length && !show && !dots.length && !airOn) return; raf = requestAnimationFrame(beat); const dt = clamp((n - last) / 16.67, .1, 2.6), sec = clamp((n - last) / 1000, .002, .35); last = n; if ($('dialog[open]')) return; T += dt / 60; if (n - M.t > 60) { M.sp *= Math.pow(.88, dt); M.vx *= .88; M.vy *= .88; }
   lag = dt > 1.9 ? lag + 1 : Math.max(0, lag - 1); if (lag > 110 && swarm.length > 3 && !show && !train) { lag = 0; const b = swarm.pop(); b.el.remove(); $('.drift')?.remove(); } // جهاز ضعيف: بنخفف العدد
-  if (show) showStep(dt); if (train && (train.t += dt / 60 * ((train.w = (train.w || 0) + dt / 60) > 5 || swarm.every(b => b.mode !== 'train' || b.lock) ? 1 : 0)) > (innerWidth + 260) / (SM ? 150 : 250) + 1) { train = null; swarm.forEach(b => b.mode === 'train' && send(b)); } if (train && !swarm.some(b => b.mode === 'train')) train = null;
+  if (show) showStep(sec); if (train && (train.t += dt / 60 * ((train.w = (train.w || 0) + dt / 60) > 5 || swarm.every(b => b.mode !== 'train' || b.lock) ? 1 : 0)) > (innerWidth + 260) / (SM ? 150 : 250) + 1) { train = null; swarm.forEach(b => b.mode === 'train' && send(b)); } if (train && !swarm.some(b => b.mode === 'train')) train = null;
   for (const b of [...swarm]) { if (b.mode === 'out') continue; const v = seen(b); if (v || b.mode !== 'rest') step(b, dt); if (v) { paint(b); b.off = 0; } else if (!b.off) { b.off = 1; b.el.style.transform = 'translate(-999px,-999px)'; } }
   skyDraw(dt);
 }
