@@ -3,6 +3,8 @@
 const cfg = window.PURITY, cat = window.CATALOG;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* «كرت بس»: الزبونة بتطلب الكرت مطبوع وفاضي، والشوكولاتة عليها. سعره وتوفره من سطر N214 بالشيت، والمنتجات اللي بيزبط معها مكتوب بنوعها «كرت بس» */
+const B = cat.blank, canBare = p => !!(B.on && p.bare && p.on !== false), kindNow = () => state.kind === 'bare' && !goods.some(canBare) ? 'all' : state.kind;
 const KIND = { names: 'بأسمائكم', ready: 'جاهزة للبيع', pack: 'باكج' }, url = n => /^blob:/.test(n) ? n : `img/${n}.webp`;
 /* رسومات الأزرار: مقاسها ثابت وبنص الزر بالزبط، مش حروف بتتبع الخط */
 const ICO = Object.fromEntries(Object.entries({ x: 'M6 6 18 18M18 6 6 18', p: 'M12 5V19M5 12H19', m: 'M5 12H19', t: 'M4.500 7H19.500M9.500 7V4.500H14.500V7M6.500 7 7.500 19.500H16.500L17.500 7M10.300 11V15.500M13.700 11V15.500' }).map(([k, d]) => [k, `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
@@ -60,7 +62,7 @@ function chips() {
   kinds();
 }
 function kinds() {
-  $('#kind').innerHTML = [['all', 'الكل'], ['names', 'بأسمائكم'], ['ready', 'جاهزة'], ['fav', `المفضلة${state.fav.length ? ` (${state.fav.length})` : ''}`]].map(([k, t]) => `<button type="button" data-kind="${k}" aria-pressed="${state.kind === k}">${t}</button>`).join('');
+  $('#kind').innerHTML = [['all', 'الكل'], ['names', 'بأسمائكم'], ['ready', 'جاهزة'], ...(goods.some(canBare) ? [['bare', 'كرت بس']] : []), ['fav', `المفضلة${state.fav.length ? ` (${state.fav.length})` : ''}`]].map(([k, t]) => `<button type="button" data-kind="${k}" aria-pressed="${kindNow() === k}">${t}</button>`).join('');
 }
 const norm = s => s.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ًٌٍَُِّْـ]/g, '').toLowerCase();
 /* الموقع بيرتّب حاله حسب الموجود: القسم الفاضي بيختفي هو ورابطه، وبيرجع لحاله أول ما ينضاف إله منتج */
@@ -72,12 +74,12 @@ function stock() {
   $$('[data-needs]').forEach(e => { e.hidden = !byId(e.dataset.needs); });
   const o = $('#calc-occ'), v = o.value; o.innerHTML = cat.occasions.filter(([k]) => own.some(p => p.p > 0 && p.occ.includes(k))).map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); if (v) o.value = v; if (o.selectedIndex < 0) o.selectedIndex = 0; o.closest('label').style.display = o.options.length < 2 ? 'none' : '';
 }
-const list = () => (state.kind === 'fav' || state.q ? [...cat.products, ...shots()] : cat.products).filter(p => p.on !== false && (state.occ === 'all' || (p.occ || []).includes(state.occ)) && (state.kind === 'all' || (state.kind === 'fav' ? state.fav.includes(p.id) : p.k === state.kind)) &&
-  norm(state.q).split(/\s+/).every(w => norm(p.n + ' ' + (p.no || '') + ' ' + p.d + ' ' + (p.tags || '') + ' ' + (p.occ || []).map(o => (cat.occasions.find(x => x[0] === o) || [])[1]).join(' ')).includes(w)))
-  .sort((a, b) => !state.sort ? 0 : (!a.p - !b.p) || (state.sort === 'up' ? a.p - b.p : b.p - a.p));
+const list = () => (state.kind === 'fav' || state.q ? [...cat.products, ...shots()] : cat.products).filter(p => p.on !== false && (state.occ === 'all' || (p.occ || []).includes(state.occ)) && (kindNow() === 'all' || (state.kind === 'fav' ? state.fav.includes(p.id) : state.kind === 'bare' ? canBare(p) : p.k === state.kind)) &&
+  norm(state.q).split(/\s+/).every(w => norm(p.n + ' ' + (p.no || '') + ' ' + p.d + ' ' + (p.tags || '') + (canBare(p) ? ' كرت بس فاضي بدون شوكولاتة' : '') + ' ' + (p.occ || []).map(o => (cat.occasions.find(x => x[0] === o) || [])[1]).join(' ')).includes(w)))
+  .sort((a, b) => !state.sort || kindNow() === 'bare' ? 0 : (!a.p - !b.p) || (state.sort === 'up' ? a.p - b.p : b.p - a.p));
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.500C5 15 1.500 11.500 1.500 7 1.500 2.500 7.500 0 12 5c4.500-5 10.500-2.500 10.500 2 0 4.500-3.500 8-10.500 13.500z"/></svg>';
 const priceOf = p => p.p > 0 ? `${nis(p.p)}${p.old > p.p ? ` <s>${p.old}</s>` : ''}` : 'السعر حسب الطلب';
-const cardOf = p => { const tag = p.tint ? `${cat.tints.length} ألوان` : p.k === 'ready' ? 'جاهزة' : p.tag || ''; return `<li><button type="button" data-item="${p.id}"><div class="ph"><img${p.tint ? ` data-pk="${p.id}"` : ''} src="${url(imgOf(p))}" alt="${esc(p.alt || p.n)}" loading="lazy" width="600" height="600">${tag ? `<span class="tagk">${esc(tag)}</span>` : ''}</div><h3>${esc(p.n)}${noOf(p)}</h3><div class="g-buy"><p class="price">${priceOf(p)}</p><span class="go" aria-hidden="true">اطلبي</span></div></button><button type="button" class="fav" data-fav="${p.id}" aria-pressed="${state.fav.includes(p.id)}" aria-label="أضيفي ${esc(p.n)} للمفضلة">${HEART}</button></li>`; };
+const cardOf = p => { const only = kindNow() === 'bare', tag = only ? 'كرت بس' : p.tint ? `${cat.tints.length} ألوان` : p.k === 'ready' ? 'جاهزة' : p.tag || ''; return `<li><button type="button" data-item="${p.id}"><div class="ph"><img${p.tint ? ` data-pk="${p.id}"` : ''} src="${url(imgOf(p))}" alt="${esc(p.alt || p.n)}" loading="lazy" width="600" height="600">${tag ? `<span class="tagk">${esc(tag)}</span>` : ''}</div><h3>${esc(p.n)}${noOf(p)}</h3><div class="g-buy"><p class="price">${priceOf(only ? B : p)}</p><span class="go" aria-hidden="true">اطلبي</span></div></button><button type="button" class="fav" data-fav="${p.id}" aria-pressed="${state.fav.includes(p.id)}" aria-label="أضيفي ${esc(p.n)} للمفضلة">${HEART}</button></li>`; };
 /* باكجات التصوير: كل باكج رزمة صور مطبوعة. السحب أو السهم بيرمي الصورة لآخر الرزمة، والكبسة بتفتح الباكج على نفس الصورة */
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), topOf = new Map(), stackHtml = new Map();
 const picsOf = p => [imgOf(p), ...(p.imgs || [])];
@@ -133,7 +135,7 @@ function grid() {
   $('#grid').innerHTML = L.slice(0, state.shown).map(cardOf).join('');
   const sh = $('#favshare'), F = state.kind === 'fav' && L.length; sh.hidden = !F;
   if (F) sh.innerHTML = `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(['شو رأيكم بهالتوزيعات من متجر نقاء؟', ...L.map(p => `- ${p.n}: ${p.p > 0 ? p.p + ' شيكل' : 'حسب الطلب'}`)].join('\n'))}">ابعتي مفضلتك للأهل على واتساب</a>`;
-  $('#found').textContent = state.kind === 'fav' && !state.fav.length ? 'اكبسي على القلب فوق أي توزيعة عجبتك، وبتلاقيها هون.' : L.length ? (L.length === 1 ? 'توزيعة واحدة' : `${L.length} توزيعة`) : 'ما في توزيعة بهالوصف. جرّبي كلمة ثانية، أو راسلينا على واتساب.';
+  $('#found').textContent = state.kind === 'fav' && !state.fav.length ? 'اكبسي على القلب فوق أي توزيعة عجبتك، وبتلاقيها هون.' : L.length ? kindNow() === 'bare' ? `${L.length} تصميم بنطبعلك منهم الكرت لحاله، بدون شوكولاتة` : (L.length === 1 ? 'توزيعة واحدة' : `${L.length} توزيعة`) : 'ما في توزيعة بهالوصف. جرّبي كلمة ثانية، أو راسلينا على واتساب.';
   $('#more').hidden = L.length <= state.shown;
   say('grid');
 }
@@ -149,7 +151,7 @@ document.addEventListener('click', e => {
   if (d.occ) { state.occ = d.occ; state.shown = 16; $$('[data-occ]').forEach(b => b.setAttribute('aria-pressed', b === t)); grid(); }
   else if (d.kind) { state.kind = d.kind; state.shown = 16; kinds(); grid(); $(`[data-kind="${d.kind}"]`).focus({ preventScroll: true }); }
   else if (d.tint) { const [f, k] = d.tint.split(':'); state.tint[f] = k; store.set('tint', state.tint); paintTint(f); }
-  else if (d.item) openItem(d.item, +d.qty || 0);
+  else if (d.item) openItem(d.item, +d.qty || 0, null, 0, kindNow() === 'bare' && !!t.closest('#grid'));
   else if (d.size) { state.size[famOf(d.size)] = d.size; ramForms(); $(`[data-size="${d.size}"]`).focus({ preventScroll: true }); }
   else if (d.add) { const el = t.closest('.rp'); addLine(d.add, 1, state.tint[famOf(d.add)], $('.rp-pic', el).getBoundingClientRect()); }
   else if (d.look) { const el = t.closest('.rp'), all = d.look === 'all'; $('.rp-all', el).hidden = !all; $('.rp-live', el).hidden = all; $$('[data-look]', el).forEach(b => b.setAttribute('aria-pressed', b === t)); }
@@ -207,14 +209,14 @@ const phrasesOf = p => [...new Set([...(p.first || []), ...(p.x && p.phr ? Objec
 /* ---------- صفحة المنتج: الصورة والكمية، وبباكجات رمضان اللون كمان ---------- */
 const isNamed = p => p.k === 'names' || (p.k === 'pack' && !p.plain);
 const sayOf = l => [l.say?.length && `${l.say.length > 1 ? 'العبارات' : 'العبارة'}: ${l.say.join(' / ')}`, l.ask && `${byId(l.id).ask}: ${l.ask}`].filter(Boolean); // اللي اختارته أو كتبته الزبونة لهاد المنتج
-function addLine(id, n, color, from, say_ = [], ask = '') {
-  const p = byId(id), old = state.cart.find(l => l.id === id && l.color === color && String(l.say || '') === String(say_) && (l.ask || '') === ask); if (old) old.qty = Math.min(2000, old.qty + n); else state.cart.push({ key: uid(), id, qty: n, color, ...(say_.length ? { say: say_ } : {}), ...(ask ? { ask } : {}) });
+function addLine(id, n, color, from, say_ = [], ask = '', bare = false) {
+  const p = byId(id), old = state.cart.find(l => l.id === id && l.color === color && String(l.say || '') === String(say_) && (l.ask || '') === ask && !!l.bare === bare); if (old) old.qty = Math.min(2000, old.qty + n); else state.cart.push({ key: uid(), id, qty: n, color, ...(say_.length ? { say: say_ } : {}), ...(ask ? { ask } : {}), ...(bare ? { bare } : {}) });
   say('add', { img: imgOf(p, color), from }); saveCart(); PX.flash(old ? `صارت الكمية ${old.qty}` : 'انضافت للسلة');
 }
-function openItem(id, want = 0, line = null, at = 0) { // line = تعديل سطر موجود بالسلة
-  const p = byId(id), dlg = $('#item'), min = p.min || 1, fam = p.tint && famOf(id);
+function openItem(id, want = 0, line = null, at = 0, bare = false) { // line = تعديل سطر موجود بالسلة، bare = الكرت لحاله
+  const p = byId(id), dlg = $('#item'), two = canBare(p) && !line; bare = two && bare; const P = bare ? B : p, min = P.min || p.min || 1, fam = p.tint && famOf(id);
   dlg.innerHTML = `<button class="x" type="button" aria-label="إغلاق">${ICO.x}</button><div class="it${p.g || p.tall ? ' it-sq' : ''}${p.tall ? ' it-tall' : ''}"><div class="i-pic"><img${p.tint ? ` data-pk="${id}"` : ''} src="${url(at && p.imgs?.[at - 1] || imgOf(p))}" alt="${esc(p.alt || p.n)}">${p.imgs?.length ? `<div class="i-th" role="group" aria-label="صور المنتج">${[p.img, ...p.imgs].map((x, i) => `<button type="button" data-ph="${x}" aria-pressed="${i === at}" aria-label="صورة ${i + 1}"><img src="${url(x)}" alt="" width="64" height="64"></button>`).join('')}</div>` : ''}</div><form novalidate>
-    <h2 id="i-title">${esc(p.n)}</h2>${p.no ? `<p class="hint">رقم المنتج:${noOf(p)}</p>` : ''}<p class="price">${priceOf(p)}${p.p > 0 && min >= 5 ? ' للحبة' : ''}</p><p class="hint">${esc(p.d)}</p>${p.list ? `<ul class="dots">${p.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <h2 id="i-title">${esc(p.n)}</h2>${p.no ? `<p class="hint">رقم المنتج:${noOf(p)}</p>` : ''}${two ? '' : `<p class="price">${priceOf(p)}${p.p > 0 && min >= 5 ? ' للحبة' : ''}</p>`}<p class="hint">${esc(p.d)}</p>${two ? `<div class="two" role="group" aria-label="كيف بدك إياها؟">${[['التوزيعة كاملة', p, false], ['كرت بس', B, true]].map(([t, x, v]) => `<button type="button" data-bare="${+v}" aria-pressed="${bare === v}"><b>${t}</b><span class="price">${priceOf(x)}</span></button>`).join('')}</div>${bare ? `<p class="soon">بنطبعلك الكرت ${p.k === 'names' ? 'بأسمائكم ' : ''}وبيوصلك فاضي، بدون شوكولاتة ولا شرايط. إنتِ بتركّبي عليه اللي بدك إياه.</p>` : ''}` : ''}${p.list ? `<ul class="dots">${p.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${p.tint ? `<div><p class="lab">اللون: <b data-tname="${fam}">${tintOf(state.tint[fam])[1]}</b></p><div class="sw" role="group" aria-label="لون الباكج">${swatches(fam)}</div></div>` : ''}
     ${p.phr ? `<fieldset class="phr"><legend>${p.phr > 1 ? `العبارات <span class="hint" data-cnt></span>` : 'شو نكتب عليها؟'}</legend><div class="chips" data-chips></div><div class="phr-in"><input id="i-say" maxlength="70" autocomplete="off" aria-label="عبارة من عندك" placeholder="${p.phr > 1 ? 'أو اكتبي عبارة من عندك' : 'اكتبي العبارة'}"><button type="button" class="btn ghost" data-put>أضيفيها</button></div></fieldset>` : ''}
     ${p.ask ? `<div><label class="q-lab" for="i-ask">${esc(p.ask)}${p.must ? '' : ' <span class="hint">(إذا بدك تنكتب)</span>'}</label><input id="i-ask" maxlength="160" autocomplete="off" placeholder="${esc(p.eg || '')}" value="${esc(line?.ask || '')}"></div>` : ''}
@@ -222,11 +224,12 @@ function openItem(id, want = 0, line = null, at = 0) { // line = تعديل سط
     ${isNamed(p) ? '<p class="soon">الأسماء والتاريخ آخر خطوة بالطلب.</p>' : ''}
     <p class="err" role="alert"></p><div class="sum"><span>المجموع <b></b></span><button class="btn" type="submit">${line ? 'احفظي التعديل' : 'أضيفي للسلة'}</button></div></form></div>`;
   const q = $('#i-q', dlg), err = $('.err', dlg);
-  const total = () => { $$('.quick button', dlg).forEach(b => b.setAttribute('aria-pressed', b.dataset.n === q.value)); $('.sum b', dlg).textContent = p.p > 0 ? `${p.p * Math.max(min, +q.value || min)} شيكل` : 'يتحدد'; };
+  const total = () => { $$('.quick button', dlg).forEach(b => b.setAttribute('aria-pressed', b.dataset.n === q.value)); $('.sum b', dlg).textContent = P.p > 0 ? `${P.p * Math.max(min, +q.value || min)} شيكل` : 'يتحدد'; };
   $('.qty', dlg).addEventListener('click', e => { const s = e.target.dataset.s; if (s) { q.value = Math.min(2000, Math.max(min, (+q.value || min) + s * (min >= 10 ? 5 : 1))); total(); } });
   $('.quick', dlg)?.addEventListener('click', e => { if (e.target.dataset.n) { q.value = e.target.dataset.n; total(); } });
   $('.i-th', dlg)?.addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return; $('.i-pic>img', dlg).src = url(b.dataset.ph); $$('[data-ph]', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   q.addEventListener('input', total); total();
+  $$('[data-bare]', dlg).forEach(b => b.onclick = () => { const v = b.dataset.bare === '1', y = dlg.scrollTop; if (v === bare) return; openItem(id, Math.min(2000, +q.value || 0), null, Math.max(0, $$('[data-ph]', dlg).findIndex(x => x.getAttribute('aria-pressed') === 'true')), v); dlg.scrollTop = y; $(`[data-bare="${+v}"]`, dlg).focus({ preventScroll: true }); });
   /* العبارات: أول كم وحدة مختارة لحالها، وأول ما تختار الزبونة غيرها بتبدّل مكانها */
   const pool = [...new Set([...(line?.say || []), ...phrasesOf(p)])]; let mine = line?.say ? [...line.say] : p.phr > 1 ? pool.slice(0, p.phr) : [], auto = line?.say ? [] : [...mine];
   const drawSay = () => { if (!p.phr) return; $('[data-chips]', dlg).innerHTML = pool.map((t, i) => `<button type="button" data-say="${i}" aria-pressed="${mine.includes(t)}">${esc(t)}</button>`).join(''); const c = $('[data-cnt]', dlg); if (c) c.textContent = `(${mine.length} من ${p.phr})`; };
@@ -244,14 +247,14 @@ function openItem(id, want = 0, line = null, at = 0) { // line = تعديل سط
     if (p.phr && mine.length < p.phr) { err.textContent = p.phr > 1 ? `اختاري ${p.phr} عبارات، أو اكتبي من عندك. ضايل ${p.phr - mine.length}.` : 'اختاري عبارة أو اكتبيها.'; return $('[data-say]', dlg)?.focus(); }
     const ask = ($('#i-ask', dlg)?.value || '').replace(/\s+/g, ' ').trim(); if (p.must && !ask) { err.textContent = `اكتبي ${p.ask}.`; return $('#i-ask', dlg).focus(); }
     if (line) { line.qty = n; if (p.phr) line.say = mine; line.ask = ask; saveCart(); dlg.close(); return drawCart(); }
-    addLine(id, n, color, $('.i-pic', dlg).getBoundingClientRect(), p.phr ? mine : [], ask); dlg.close();
+    addLine(id, n, color, $('.i-pic', dlg).getBoundingClientRect(), p.phr ? mine : [], ask, bare); dlg.close();
   });
-  dlg.showModal(); dlg.scrollTop = 0;
+  if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
 }
 
 /* ---------- الطلب: السلة، بعدها بيانات الاستلام، وبعدها أسماء المناسبة ---------- */
 const badge = () => { const n = state.cart.length, b = $('#cart-count'); b.textContent = n; b.hidden = !n; say('cart'); };
-const info = l => { const p = byId(l.id); return { p, n: p.n + (l.color ? `، ${tintOf(l.color)[1]}` : ''), img: imgOf(p, l.color), price: p.p > 0 ? p.p : 0, min: p.min || 1 }; };
+const info = l => { const p = byId(l.id), P = l.bare ? B : p; return { p, n: (l.bare ? 'كرت بس: ' : '') + p.n + (l.color ? `، ${tintOf(l.color)[1]}` : ''), img: imgOf(p, l.color), price: P.p > 0 ? P.p : 0, min: P.min || p.min || 1 }; };
 const askNames = () => state.cart.some(l => isNamed(byId(l.id)));
 /* المناسبات: a وb أسماء الخانات، والباقي أمثلة */
 const EV = { wed: ['فرح', 'اسم العريس', 'اسم العروس'], eng: ['خطوبة', 'اسم العريس', 'اسم العروس'], henna: ['حنة', 'اسم العروس', 'اسم العريس'], grad: ['تخرج', 'اسم الخريج أو الخريجة'], baby: ['مولود', 'اسم المولود'], bday: ['عيد ميلاد', 'اسم صاحب المناسبة'], other: ['مناسبة ثانية', 'الاسم الأول', 'الاسم الثاني'] };
@@ -295,7 +298,7 @@ function drawCart() {
 const pay = () => `<fieldset class="seg"><legend>كيف بدك تدفعي</legend>${['بال باي', 'جوال باي'].map(x => `<label><input type="radio" name="pay" value="${x}" ${(state.buyer.pay || 'بال باي') === x ? 'checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`;
 
 /* 1. السلة: الكميات */
-const stepCart = () => `<div>${state.cart.map(l => { const i = info(l); return `<div class="line" data-line="${l.key}"><img src="${url(i.img)}" alt=""><div class="l-n"><b>${esc(i.p.n)}${noOf(i.p)}</b><small>${[l.color && `اللون: ${tintOf(l.color)[1]}`, i.price ? `${i.price} شيكل ${i.p.tint || i.p.k === 'pack' && !i.p.x ? 'للباكج' : 'للحبة'}` : 'السعر حسب الطلب'].filter(Boolean).join('، ')}</small>${sayOf(l).map(t => `<small class="l-say">${esc(t)}</small>`).join('')}${i.p.phr || i.p.ask ? '<button type="button" class="lnk" data-say-edit>تعديل</button>' : ''}</div><div class="qty sm"><button type="button" data-s="-1" aria-label="نقّصي ${esc(i.p.n)}">${ICO.m}</button><input type="number" inputmode="numeric" min="${i.min}" max="2000" value="${l.qty}" aria-label="كمية ${esc(i.p.n)}"><button type="button" data-s="1" aria-label="زيدي ${esc(i.p.n)}">${ICO.p}</button></div><div class="amt"><span>${i.price ? i.price * l.qty + ' شيكل' : 'يتحدد'}</span><button type="button" class="del" data-del aria-label="احذفي ${esc(i.p.n)}">${ICO.t}</button></div></div>`; }).join('')}</div>`;
+const stepCart = () => `<div>${state.cart.map(l => { const i = info(l); return `<div class="line" data-line="${l.key}"><img src="${url(i.img)}" alt=""><div class="l-n"><b>${l.bare ? 'كرت بس: ' : ''}${esc(i.p.n)}${noOf(i.p)}</b><small>${[l.bare && 'بدون شوكولاتة', l.color && `اللون: ${tintOf(l.color)[1]}`, i.price ? `${i.price} شيكل ${i.p.tint || i.p.k === 'pack' && !i.p.x ? 'للباكج' : 'للحبة'}` : 'السعر حسب الطلب'].filter(Boolean).join('، ')}</small>${sayOf(l).map(t => `<small class="l-say">${esc(t)}</small>`).join('')}${i.p.phr || i.p.ask ? '<button type="button" class="lnk" data-say-edit>تعديل</button>' : ''}</div><div class="qty sm"><button type="button" data-s="-1" aria-label="نقّصي ${esc(i.p.n)}">${ICO.m}</button><input type="number" inputmode="numeric" min="${i.min}" max="2000" value="${l.qty}" aria-label="كمية ${esc(i.p.n)}"><button type="button" data-s="1" aria-label="زيدي ${esc(i.p.n)}">${ICO.p}</button></div><div class="amt"><span>${i.price ? i.price * l.qty + ' شيكل' : 'يتحدد'}</span><button type="button" class="del" data-del aria-label="احذفي ${esc(i.p.n)}">${ICO.t}</button></div></div>`; }).join('')}</div>`;
 function bindCart(d, f, tot) {
   $$('.line', d).forEach(e => {
     const l = state.cart.find(x => x.key === e.dataset.line), i = info(l), q = $('input', e), set = n => { l.qty = Math.min(2000, Math.max(i.min, Math.round(n) || i.min)); $('.amt span', e).textContent = i.price ? `${i.price * l.qty} شيكل` : 'يتحدد'; saveCart(); tot(); };
@@ -405,7 +408,7 @@ async function send(d) {
   }
   btn.disabled = true; btn.textContent = 'بنسجّل طلبك…'; state.uid ||= uid(); store.set('uid', state.uid);
   const ev = askNames() && eventOut(); let photos = ev ? state.event.files : [];
-  const items = state.cart.map(l => { const p = byId(l.id), nm = isNamed(p), o = { id: p.key || p.no || l.id, title: info(l).n, mode: nm ? 'names' : 'ready', qty: l.qty, fields: nm ? { a: ev.a, b: ev.b, date: ev.date, text: ev.text, notes: [...sayOf(l), ev.notes].filter(Boolean).join('\n') } : { text: l.color ? `اللون: ${tintOf(l.color)[1]}` : '', notes: sayOf(l).join('\n') }, files: nm ? photos : [] }; if (nm) photos = []; return o; });
+  const items = state.cart.map(l => { const p = byId(l.id), nm = isNamed(p), o = { id: l.bare ? B.no : p.key || p.no || l.id, title: l.bare ? `كرت بس: ${p.n.slice(0, 60)} (${p.no || l.id})` : info(l).n, mode: nm ? 'names' : 'ready', qty: l.qty, fields: nm ? { a: ev.a, b: ev.b, date: ev.date, text: ev.text, notes: [...sayOf(l), ev.notes].filter(Boolean).join('\n') } : { text: l.color ? `اللون: ${tintOf(l.color)[1]}` : '', notes: sayOf(l).join('\n') }, files: nm ? photos : [] }; if (nm) photos = []; return o; });
   const job = { uid: state.uid, body: JSON.stringify({ uid: state.uid, website: $('#b-site', d).value, customer: { ...b, date: showDate(b.date), dateIso: b.date }, items }) };
   const res = await twice(job.body);
   if (!res) await later(job); // النت وقف: الطلب بيكمل عالواتساب، وبينزل بالشيت أول ما يرجع النت
@@ -473,6 +476,9 @@ function payView(o, s, fresh) {
 }
 const payLink = () => { const m = /^#pay-(\d{1,7})-([\w-]{8,40})$/.exec(location.hash); if (!m || !cfg.endpoint) return; history.replaceState(null, '', location.pathname + location.search); openPay(m[1], m[2]); };
 addEventListener('hashchange', payLink);
+/* رابط الموقع#cards بيفتح تصاميم «كرت بس» مباشرة */
+const cardsLink = () => { if (location.hash !== '#cards') return; history.replaceState(null, '', '#shop'); state.kind = 'bare'; state.shown = 16; kinds(); grid(); $('#shop').scrollIntoView(); };
+addEventListener('hashchange', cardsLink);
 /* تسجيل الطلب بجوجل شيت. نفس رقم الطلب الداخلي بينبعت كل مرة، فما بيتكرر */
 const photosSize = s => s.length > 4e5 ? 90000 : 25000;
 async function post(body, ms) {
@@ -524,9 +530,10 @@ const SAYS = [['bday', /ميلاد/], ['ram', /رمضان|عيد/], ['henna', /�
 const occOf = L => [...new Set((L || []).map(t => (cat.occasions.find(([, n]) => n === t.trim()) || SAYS.find(([, r]) => r.test(t)))?.[0]).filter(Boolean))];
 function apply(o) {
   const R = o.products || {};
+  const N1 = R[B.no]; B.on = !!N1 && N1.on !== false; if (N1) { B.p = +N1.price || 0; B.old = +N1.old || 0; B.min = +N1.min || 0; }
   if (Object.keys(R).length) for (const p of all) {
     const r = R[p.no] || R[p.id]; if (!r) { p.on = false; continue; } p.key = R[p.no] ? p.no : p.id;
-    p.n = r.name || p.n; if (r.price >= 0) p.p = +r.price; p.old = +r.old || 0; p.on = r.on !== false; if (r.min > 0) p.min = +r.min; if (r.desc) p.d = r.desc; if (p.occ && !p.tint && occOf(r.occ).length) p.occ = occOf(r.occ);
+    p.n = r.name || p.n; if (r.price >= 0) p.p = +r.price; p.old = +r.old || 0; p.on = r.on !== false; p.bare = /كرت بس/.test(r.kind); if (r.min > 0) p.min = +r.min; if (r.desc) p.d = r.desc; if (p.occ && !p.tint && occOf(r.occ).length) p.occ = occOf(r.occ);
   }
   if (Array.isArray(o.delivery) && o.delivery.length) cat.delivery = o.delivery.map(z => ({ name: String(z.name), price: z.price === null ? null : +z.price }));
   state.pays = o.v >= 2; state.ver = o.v || 1;
@@ -538,7 +545,7 @@ function apply(o) {
 /* منتج انضاف من الشيت: بيدخل على قسمه، وصوره من مجلد «صور المنتجات» */
 function addSheet(id, r, pics) {
   const shot = /تصوير/.test(r.sec), pack = shot || /بكج|باكج/.test(r.kind) && !/رمضان/.test(r.sec), k = pack ? 'pack' : /أسماء|اسماء|اسم/.test(r.kind) ? 'names' : 'ready', occ = occOf(r.occ), min = r.min || (k === 'names' ? 10 : 1);
-  const p = { id, no: /^N\d+$/.test(id) ? id : '', key: id, n: r.name, k, p: +r.price || 0, old: +r.old || 0, min, def: k === 'names' ? Math.max(30, min) : min, occ: occ.length ? occ : /رمضان/.test(r.sec) ? ['ram'] : ['wed'], img: pics[0], imgs: pics.slice(1), d: r.desc || '', alt: r.name, on: r.on !== false, list: /[،\n]/.test(r.desc || '') ? r.desc.split(/[،\n]/).map(x => x.trim()).filter(Boolean) : [] };
+  const p = { id, no: /^N\d+$/.test(id) ? id : '', key: id, n: r.name, k, p: +r.price || 0, old: +r.old || 0, min, def: k === 'names' ? Math.max(30, min) : min, occ: occ.length ? occ : /رمضان/.test(r.sec) ? ['ram'] : ['wed'], img: pics[0], imgs: pics.slice(1), d: r.desc || '', alt: r.name, on: r.on !== false, bare: /كرت بس/.test(r.kind), list: /[،\n]/.test(r.desc || '') ? r.desc.split(/[،\n]/).map(x => x.trim()).filter(Boolean) : [] };
   if (shot) { const m = /(\d+)\s*(?:عبارات|شرايح)/.exec(r.desc || ''), o = p.occ[0]; Object.assign(p, { g: 'photo', tag: (r.occ || [])[0] || '', phr: m ? +m[1] : 0, ev: { grad: 'grad', baby: 'baby', bday: 'bday' }[o] || (/خطوبة/.test((r.occ || []).join()) && !/أفراح|زواج/.test((r.occ || []).join()) ? 'eng' : 'wed') }); }
   const at = byId(id); if (at) return void Object.assign(at, p); (pack ? cat.packs : cat.products).push(p); all.push(p);
 }
@@ -557,7 +564,7 @@ async function photo(h, had, net) {
 async function syncPhotos(o, net) {
   const had = await store.get('photos') || [], keep = [], own = all.filter(p => !p.sheet); let any = false;
   for (const [id, r] of Object.entries(o.products || {})) {
-    if (r.on === false) continue; const at = own.find(p => p.no === id || p.id === id); if (at?.tint) continue; const L = (r.photos || []).filter(h => !at || h.t > cat.built).slice(0, 12); if (!L.length) continue;
+    if (r.on === false || id === B.no) continue; const at = own.find(p => p.no === id || p.id === id); if (at?.tint) continue; const L = (r.photos || []).filter(h => !at || h.t > cat.built).slice(0, 12); if (!L.length) continue;
     const got = (await Promise.all(L.map(h => photo(h, had, net)))).filter(Boolean); if (!got.length) continue; keep.push(...got.map(({ key, blob }) => ({ key, blob }))); any = true;
     if (at) { const main = got.find(x => x.n === 1); if (main) at.img = main.src; const more = got.filter(x => x.n > 1).map(x => x.src); if (more.length) at.imgs = more; } else { addSheet(id, r, got.map(x => x.src)); byId(id).sheet = true; }
     draw();
@@ -565,7 +572,7 @@ async function syncPhotos(o, net) {
   if (net) store.set('photos', keep); return any;
 }
 (async () => {
-  draw();
+  draw(); cardsLink();
   const last = cfg.endpoint && await store.get('sheet'); if (last) { got = JSON.stringify(last); apply(last); await syncPhotos(last, false); } // آخر نسخة محفوظة على الجهاز، بتطلع فورًا
   const [cart, buyer, event, u, fav, tint, order] = await Promise.all(['basket', 'buyer', 'event', 'uid', 'fav', 'tint', 'order'].map(k => store.get(k)));
   if (Array.isArray(cart) && !state.cart.length) state.cart = cart.filter(l => byId(l.id));
