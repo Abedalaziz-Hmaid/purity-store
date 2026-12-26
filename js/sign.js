@@ -43,7 +43,7 @@ const pages = () => 1 + Math.max(1, Math.ceil((count() + 1) / PER)), spreads = (
 const seed = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return n => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296 - .5) * 2 * n; };
 const loading = new Set(), day = t => /^\d/.test(t || '') ? t.split('-').map(Number).reverse().join('.') : '';
 async function load(from) {
-  if (!cfg.endpoint || PX.kit.ver() < 3) return; const key = from ?? 'last'; if (loading.has(key)) return; loading.add(key);
+  if (!live()) return; const key = from ?? 'last'; if (loading.has(key)) return; loading.add(key);
   try {
     const wait = from === undefined && book.mine.filter(m => m.sent).map(m => m.i).join(','), j = await (await fetch(`${cfg.endpoint}?signs=1${from === undefined ? '' : '&from=' + from}${wait ? '&mine=' + wait : ''}`, { cache: 'no-store' })).json(); if (!j.ok) return;
     const was = view, end = view === home(); if (j.total !== book.total) { book.got.clear(); cache.clear(); } book.total = j.total; j.list.forEach((s, k) => book.got.set(j.from + k, s));
@@ -99,7 +99,7 @@ function draw(now = performance.now()) {
   if (!ready || !W) return; const p = pageOf(); let off = pan(p); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); if (flip) off = flip.p0 + (flip.p1 - flip.p0) * io(clamp(flip.t * 1.05)); g.translate(-off * U, 0);
   g.drawImage(img.base, 0, 0, BW * U, H); const s = (flip?.under ?? [p - p % 2, p - p % 2 + 1]); s.forEach(n => n >= 0 && art(n)); if (flip?.a) turn(flip.t);
   if (writing && !flip) { const z = cell(writing.slot, writing.page % 2 ? -1 : 1), [cx, cy] = at(0, 0), k = clamp((now - writing.t0) / writing.ms), done = k >= 1, pop = clamp((now - writing.t0 - writing.ms) / 420); g.save(); g.translate(cx, cy); g.scale(U, U); g.textAlign = 'center'; g.direction = 'rtl'; const e = pop <= 0 ? 0 : 1 + Math.sin(pop * Math.PI) * .45 * (1 - pop * .4), tip = one_(g, writing.s, z, done ? undefined : lenOf(writing.s) * k, e); g.restore(); if (tip && !done) nib(tip); if (pop >= 1) { const w = writing; writing = null; cache.delete(w.page); w.end?.(); } }
-  g.drawImage(img.bow, 0, 0, BW * U, H);
+  if (img.bow) g.drawImage(img.bow, 0, 0, BW * U, H);
 }
 function nib(t) { const x = t.x / q, y = t.y / q; g.save(); g.setTransform(q, 0, 0, q, 0, 0); g.translate(x, y); g.rotate(.62); const k = Math.max(.8, U / 74); g.scale(k, k); g.shadowColor = 'rgba(90,20,50,.35)'; g.shadowBlur = 8; g.shadowOffsetX = 5; g.shadowOffsetY = 7; g.fillStyle = '#c9963f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-5, -17); g.lineTo(5, -17); g.closePath(); g.fill(); const G = g.createLinearGradient(-7, 0, 7, 0); G.addColorStop(0, '#c81f66'); G.addColorStop(.4, '#ff9cc4'); G.addColorStop(1, '#a3154f'); g.fillStyle = G; g.beginPath(); g.roundRect(-6.5, -112, 13, 96, 6); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#e4bd72'; g.fillRect(-6.8, -26, 13.6, 5); g.restore(); }
 const loop = n => { raf = 0; if (flip) { flip.t = clamp((n - flip.t0) / flip.ms); if (flip.t >= 1) { view = flip.to; const f = flip; flip = null; label(); f.end?.(); } } draw(n); if (flip || writing) raf = requestAnimationFrame(loop); }, run = () => { raf ||= requestAnimationFrame(loop); };
@@ -147,7 +147,7 @@ function center(L) { // التوقيع بيتوسّط الخانة وبيكبر 
 function look() { // بننزل لمكان التوقيع الجديد بالزبط، مش لأول القسم
   const n = count() - 1, page = Math.floor(n / PER) + 1, [, y] = at(0, cell(n % PER, page % 2 ? -1 : 1).y); scrollTo({ top: cv.getBoundingClientRect().top + scrollY + y - innerHeight * .52, behavior: calm.matches ? 'auto' : 'smooth' });
 }
-const live = () => !!cfg.endpoint && PX.kit.ver() >= 3;
+const old = () => PX.kit.ver() > 0 && PX.kit.ver() < 3, live = () => !!cfg.endpoint && !old(); // ما بنستنى رد الشيت حتى نبيّن الدفتر
 function pic(s, w, h, full) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.scale(w / 1000, w / 1000); ink(x, strokes(s), INK[s.c][1]); if (s.s) { x.translate(80, 600); stamp(x, s.s, 110); } return c; }
 async function post(s) {
   if (!live() || s.sent || s.trial) return; const r = await PX.kit.post(JSON.stringify({ type: 'sign', uid: s.i, name: s.n, ink: s.c, stamp: s.s, d: s.d, png: pic(s, 330, 220).toDataURL('image/png'), website: '' })); if (r?.ok) { s.sent = true; keep(); }
@@ -168,11 +168,16 @@ async function gift(s) { // صورة للستوري: صفحة الدفتر وا�
 }
 
 /* ---------- التشغيل ---------- */
-const pull = (n, s) => new Promise(ok => { const i = new Image(); i.onload = () => { img[n] = i; ok(); }; i.onerror = ok; i.src = s; });
-async function wake() {
-  if (near) return; near = true; await Promise.all([pull('base', 'img/book/base.webp'), pull('bow', 'img/book/bow.webp'), pull('logo', 'img/logo.webp'), document.fonts?.load('40px "Aref Ruqaa"', 'دفتر').catch(() => {}), document.fonts?.load('40px Zain', 'دفتر 12').catch(() => {})]); if (!img.base || !img.bow) return; ready = true; fit(); view = home(); label(); draw(); sec.classList.add('on'); load(); book.mine.filter(m => !m.sent).forEach(post);
+// صورة ما نزلت (النت قطع أو علّق): بنحاول مرة ثانية لحالنا، وما بنترك مكان الدفتر فاضي
+const pull = (n, s, tries = 1) => new Promise(ok => { let k = 0; const go = () => { const i = new Image(); let over = false; const end = good => { if (over) return; over = true; clearTimeout(T); if (good) { img[n] = i; ok(true); } else if (++k < tries) setTimeout(go, Math.min(12000, 500 * 2 ** k)); else ok(false); }, T = setTimeout(end, 15000, false); i.onload = () => end(true); i.onerror = () => end(false); i.src = s; }; go(); });
+async function wake() { // الدفتر بيبين أول ما تنزل صورته، والفيونكة والشعار والخط بينضافوا أول ما يوصلوا
+  if (near) return; near = true; const more = () => { if (ready) { cache.clear(); draw(); } };
+  pull('bow', 'img/book/bow.webp', 8).then(more); pull('logo', 'img/logo.webp', 5).then(more); for (const f of ['40px "Aref Ruqaa"', '40px Zain']) document.fonts?.load(f, 'دفتر 12').then(more, () => {});
+  if (!await pull('base', 'img/book/base.webp', 8)) { near = false; return; }
+  ready = true; fit(); view = home(); label(); draw(); sec.classList.add('on'); load(); book.mine.filter(m => !m.sent).forEach(post);
 }
-const show = () => { const on = live() || !cfg.endpoint || location.hash === '#sign'; if (sec.hidden === on) { sec.hidden = !on; } if (on && !sec.eye) { sec.eye = new IntersectionObserver(E => E.some(e => e.isIntersecting) && wake(), { rootMargin: '500px' }); sec.eye.observe(sec); if (location.hash === '#sign') setTimeout(() => sec.scrollIntoView(), 60); } if (live() && book.mine.some(m => m.trial)) { book.mine = book.mine.filter(m => !m.trial); keep(); cache.clear(); if (ready) { view = home(); label(); draw(); } } /* توقيعات التجربة ما بتنبعت */ if (ready) load(); $$('[data-signs]').forEach(e => { e.hidden = !on; }); };
+addEventListener('online', () => { if (sec.eye && !ready && sec.getBoundingClientRect().top < innerHeight + 900) wake(); });
+const show = () => { const on = !old() || location.hash === '#sign'; if (sec.hidden === on) { sec.hidden = !on; } if (on && !sec.eye) { sec.eye = new IntersectionObserver(E => E.some(e => e.isIntersecting) && wake(), { rootMargin: '1200px' }); sec.eye.observe(sec); if (location.hash === '#sign') setTimeout(() => sec.scrollIntoView(), 60); } if (live() && book.mine.some(m => m.trial)) { book.mine = book.mine.filter(m => !m.trial); keep(); cache.clear(); if (ready) { view = home(); label(); draw(); } } /* توقيعات التجربة ما بتنبعت */ if (ready) load(); $$('[data-signs]').forEach(e => { e.hidden = !on; }); };
 new ResizeObserver(() => { if (!ready) return; const o = one, p = pageOf(); fit(); if (o !== one) view = clamp(one ? p : p >> 1, 0, last()); label(); draw(); }).observe(cv.parentNode);
 sec.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) return go(view + +b.dataset.pg); if (e.target.closest('#sg-open')) return pad(); });
 { let d = null; cv.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY }; }); cv.addEventListener('pointerup', e => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d = null; if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.3) return go(view + (x > 0 ? 1 : -1)); if (Math.hypot(x, y) > 10 || flip || writing) return;
