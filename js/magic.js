@@ -31,10 +31,10 @@ function fall() {
   if (petals.length) requestAnimationFrame(fall); else { fxOn = false; fc.clearRect(0, 0, innerWidth, innerHeight); }
 }
 
-/* ---------- الهدية: اسحبي الشريطة ---------- */
+/* ---------- الهدية: اسحب الفيونكة ---------- */
 // الفيونكة ستان مصوّرة لقطة لقطة وهي بتنفك (img/bow)؛ السحبة بتختار اللقطة. AT = مكان كل لقطة من 0 (مربوطة) لـ 1 (مفكوكة)
 const gift = $('#gift'), bow = $('#bow'), bc = bow.getContext('2d'), AT = [0, 1, 2, 3, 4, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12, 13, 14].map(v => v / 14);
-let pull = 0, want = 0, gy = null, opened = true, hintT = 0, snaps = [], shown = -1, ext = 'avif';
+let pull = 0, want = 0, gx = 0, gy = null, tugT = 0, opened = true, hintT = 0, snaps = [], shown = -1, ext = 'avif';
 function load() {
   const S = snaps = AT.map(() => null);
   const get = i => { const im = new Image(); im.src = `img/bow/${i}.${ext}`; return im.decode().then(() => { S[i] = im; if (snaps === S) drawBow(pull); }); }, some = a => Promise.all(a.map(i => get(i).catch(() => { /* بتضل أقرب لقطة نزلت */ })));
@@ -47,6 +47,15 @@ function drawBow(t) {
 }
 function follow() { if (gy === null) return; pull += (want - pull) * .36; drawBow(pull); requestAnimationFrame(follow); } // القماش بيلحق الإصبع بنعومة
 function spring(to, done) { const s = pull, t0 = performance.now(), D = to ? 260 + 460 * (1 - s) : 420; const f = n => { const k = clamp((n - t0) / D, 0, 1); pull = s + (to - s) * (to ? k * k * (1.8 - .8 * k) : 1 - Math.pow(1 - k, 3)); drawBow(pull); k < 1 ? requestAnimationFrame(f) : done?.(); }; requestAnimationFrame(f); }
+// تلميح: الفيونكة بتنشد شوي لتحت ومعها سهم، وبترجع. بيوقف أول ما الزائر يمسكها
+const tug = $('#g-tug');
+function nudge() {
+  clearTimeout(tugT); if (opened || gy !== null || calm) return; if (![1, 2, 3, 4].every(i => snaps[i])) { tugT = setTimeout(nudge, 400); return; }
+  const t0 = performance.now(), f = n => {
+    if (opened || gy !== null) { tug.style.opacity = 0; return; } const k = clamp((n - t0) / 1500, 0, 1), a = clamp(k / .6, 0, 1), b = clamp((k - .66) / .34, 0, 1), e = a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b));
+    drawBow(pull = .3 * e); tug.style.transform = `translateY(${e * 40}px)`; tug.style.opacity = Math.min(1, k * 9, (1 - k) * 4); k < 1 ? requestAnimationFrame(f) : tugT = setTimeout(nudge, 1500);
+  }; requestAnimationFrame(f);
+}
 // القماش والورقة المتحركين (silk.js). إذا الجهاز ما بيدعمهم بتضل الفتحة البسيطة من الستايل
 let silk = null, turn = 0;
 function dress() {
@@ -55,7 +64,7 @@ function dress() {
 }
 function undress() { turn++; silk?.stop(); silk = null; for (const id of ['#wrap', '#silk']) { const c = $(id), n = c.cloneNode(); c.replaceWith(n); } gift.classList.remove('gl'); }
 function untie() {
-  if (opened) return; opened = true; gy = null; clearTimeout(hintT); buzz(20);
+  if (opened) return; opened = true; gy = null; clearTimeout(hintT); clearTimeout(tugT); tug.style.opacity = 0; buzz(20);
   const pop = () => { const s = innerWidth < 720; burst(s ? 46 : 90, innerWidth / 2, innerHeight * .45, s ? .9 : 1.5); buzz([15, 40, 15]); };
   spring(1, () => {
     if (silk) { gift.classList.add('loose'); setTimeout(pop, 780); silk.run(() => shut(true)); return; }
@@ -63,11 +72,11 @@ function untie() {
   });
 }
 let goTo = /^#(?!gift|pay-)[\w-]+$/.test(location.hash) ? $(location.hash) : null; // رابط لقسم معيّن: بعد الفتح بنروح عليه
-function shut(done) { opened = true; clearTimeout(hintT); gift.hidden = true; snaps = []; undress(); root.classList.remove('lock'); try { localStorage.setItem('px-gift', Date.now()); sessionStorage.setItem('px-gift', '1'); } catch { /* تصفح خاص */ } if (goTo) { goTo.scrollIntoView({ behavior: 'instant' }); goTo = null; } setTimeout(() => PX.fly?.wake(done === true), 500); }
-function wrap() { gift.classList.remove('untied', 'open', 'loose'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = want = 0; shown = -1; bow.classList.remove('on'); bc.clearRect(0, 0, bow.width, bow.height); load(); dress(); hintT = setTimeout(untie, 14000); $('#g-open').focus({ preventScroll: true }); }
-gift.addEventListener('pointerdown', e => { if (opened || e.target.closest('button')) return; gy = e.clientY; want = pull; gift.setPointerCapture(e.pointerId); requestAnimationFrame(follow); });
-gift.addEventListener('pointermove', e => { if (gy === null) return; want = clamp((e.clientY - gy) / 190, 0, 1); if (want > .72) untie(); });
-const drop = e => { if (gy === null) return; const tap = Math.abs(e.clientY - gy) < 6; gy = null; tap ? untie() : spring(0); };
+function shut(done) { opened = true; clearTimeout(hintT); clearTimeout(tugT); tug.style.opacity = 0; gift.hidden = true; snaps = []; undress(); root.classList.remove('lock'); try { localStorage.setItem('px-gift', Date.now()); sessionStorage.setItem('px-gift', '1'); } catch { /* تصفح خاص */ } if (goTo) { goTo.scrollIntoView({ behavior: 'instant' }); goTo = null; } setTimeout(() => PX.fly?.wake(done === true), 500); }
+function wrap() { gift.classList.remove('untied', 'open', 'loose'); gift.hidden = false; root.classList.add('lock'); scrollTo(0, 0); opened = false; pull = want = 0; shown = -1; bow.classList.remove('on'); bc.clearRect(0, 0, bow.width, bow.height); load(); dress(); hintT = setTimeout(untie, 14000); tugT = setTimeout(nudge, 900); $('#g-open').focus({ preventScroll: true }); }
+gift.addEventListener('pointerdown', e => { if (opened || e.button || e.target.closest('#g-skip')) return; gx = e.clientX; gy = e.clientY; clearTimeout(tugT); want = pull; gift.setPointerCapture(e.pointerId); requestAnimationFrame(follow); });
+gift.addEventListener('pointermove', e => { if (gy === null) return; want = clamp(Math.hypot(e.clientX - gx, e.clientY - gy) / 170, 0, 1); if (want > .72) untie(); }); // لأي جهة سحب بتزبط
+const drop = e => { if (gy === null) return; const tap = e.type === 'pointerup' && Math.hypot(e.clientX - gx, e.clientY - gy) < 6; gy = null; tap ? untie() : spring(0, () => { clearTimeout(tugT); tugT = setTimeout(nudge, 900); }); };
 gift.addEventListener('pointerup', drop); gift.addEventListener('pointercancel', drop);
 $('#g-open').onclick = untie; $('#g-skip').onclick = shut; $('#again').onclick = wrap; addEventListener('hashchange', () => { if (location.hash === '#gift' && gift.hidden) wrap(); }); // رابط الموقع#gift بيفتح الهدية كل مرة
 addEventListener('keydown', e => { if (e.key === 'Escape' && !gift.hidden) shut(); });
