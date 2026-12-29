@@ -1,4 +1,4 @@
-// فيونكات وفراشات صغيرة بزهري الشعار. بتهرب من الماوس بنعومة، وبترسم أشكال: شعار المتجر، فراشة، قلب، فيونكة، وردة، هلال.
+// فيونكات وفراشات صغيرة بزهري الشعار. بتهرب من الماوس بنعومة، وبترسم أشكال: شعار المتجر، فراشة، قلب، فيونكة، وردة.
 // بكبسة على مكان فاضي، أو كبسة طويلة على أي مكان حتى لو على صورة توزيعة
 {
 'use strict';
@@ -63,12 +63,8 @@ const FIG = {
   bow: { r: .74, n: 13, pts: smooth([[-.98, .56], [-.8, .4], [-.62, .5], [-.4, .5], [-.18, .24], [0, -.1], [.3, -.42], [.68, -.6], [.94, -.46], [.96, -.08], [.72, .1], [.36, .02], [0, -.1], [-.36, .02], [-.72, .1], [-.96, -.08], [-.94, -.46], [-.68, -.6], [-.3, -.42], [0, -.1], [.18, .24], [.4, .5], [.62, .5], [.8, .4], [.98, .56]]), move: t => { const f = Math.sin(t * 5) * .16; return (x, y) => { const k = y < .12 ? 1 : 0, a = f * Math.sign(x) * k, c = Math.cos(a), s = Math.sin(a), Y = y + .1; return k ? [x * c + Y * s, Y * c - x * s - .1] : [x, y + Math.sin(t * 5 + x * 5) * .035 * Math.abs(x)]; }; } },
   butterfly: { r: .6, n: 14, pts: smooth([[0, .5], [0, .1], [0, -.3], [.12, -.62], [.42, -.95], [.86, -.98], [1, -.66], [.84, -.24], [.44, -.02], [.06, .02], [.44, .1], [.7, .36], [.6, .74], [.32, .82], [.1, .5], [0, .1], [-.1, .5], [-.32, .82], [-.6, .74], [-.7, .36], [-.44, .1], [-.06, .02], [-.44, -.02], [-.84, -.24], [-1, -.66], [-.86, -.98], [-.42, -.95], [-.12, -.62], [0, -.3]]), move: t => { const k = .8 + .2 * Math.cos(t * 5.5), up = Math.sin(t * 1.6) * .07; return (x, y) => [x * k, y - up - Math.abs(x) * (1 - k) * .3 + Math.sin(t * 5.5) * .03]; } },
   rose: { r: .56, n: 15, pts: line(u => { const p = u * TAU, r = .36 + .62 * Math.abs(Math.cos(2.5 * p)) ** .8; return [Math.sin(p) * r, -Math.cos(p) * r]; }, 150), move: t => { const a = t * .7, c = Math.cos(a), s = Math.sin(a), k = 1 + .05 * Math.sin(t * 4); return (x, y) => [(x * c - y * s) * k, (x * s + y * c) * k]; } },
-  moon: { r: .5, n: 12, pts: [...line(u => { const a = -.95 + u * (TAU - 1.9 - .9) + .95 + .45; return [Math.sin(a + .5) * .95 , -Math.cos(a + .5) * .95]; }, 80)], move: t => { const a = Math.sin(t * 2.2) * .16, c = Math.cos(a), s = Math.sin(a); return (x, y) => [x * c - (y + 1) * s, x * s + (y + 1) * c - 1]; } }
 };
-{ // الهلال: قوس كبير، وبيرجع بقوس أصغر
-  const A = 2.35, o = line(u => { const a = A - 2 * A * u + UP * 0; return [-Math.cos(a) * .95, Math.sin(a) * .95]; }, 70), [x0, y0] = o[70], [x1, y1] = o[0], R = Math.hypot(x1 - x0, y1 - y0) / 2 / Math.sin(1.95), cx = x0 + Math.cos(1.95) * R * 1; FIG.moon.pts = [...o, ...line(u => { const a = -1.95 + 3.9 * u; return [cx - Math.cos(a) * R, Math.sin(a) * R]; }, 60)].map(([x, y]) => [x + .12, y]);
-}
-const ORDER = ['logo', 'butterfly', 'heart', 'bow', 'rose', 'moon'];
+const ORDER = ['logo', 'butterfly', 'heart', 'bow', 'rose'];
 function measure(F, R) { let L = 0; const S = F.pts.map((p, i) => { if (i) L += Math.hypot(p[0] - F.pts[i - 1][0], p[1] - F.pts[i - 1][1]); return L; }); return { S: S.map(s => s * R), L: L * R }; }
 function at(h, s) { // مكان نقطة على الخط بعد s بكسل، مع حركة الشكل
   s = clamp(s, 0, h.L); const S = h.S; let a = 0, b = S.length - 1; while (b - a > 1) { const m = a + b >> 1; S[m] > s ? b = m : a = m; } const u = (s - S[a]) / (S[b] - S[a] || 1), p = h.F.pts[a], q = h.F.pts[b]; const [x, y] = h.mv(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u); return [h.x + x * h.R, h.y + y * h.R];
